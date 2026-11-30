@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local-only: editor/assistant settings and personal backups of replaced media
+/.claude/
+/images-backup/
+/videos-backup/

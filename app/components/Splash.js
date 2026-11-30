@@ -1,0 +1,74 @@
+"use client";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+
+// How long the screen stays before it lifts away (milliseconds).
+const DURATION = 3200;
+// Taps in the first moments are ignored, so a stray touch on a phone cannot skip it.
+const SKIP_AFTER = 1200;
+
+// Opening screen: the real logo is revealed from the bottom up with soft rings spreading behind it,
+// then the whole screen lifts away. It plays on every fresh load of the site and can be skipped with a tap after a moment.
+export default function Splash() {
+  const [show, setShow] = useState(true);
+  const [start] = useState(() => Date.now());
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    const timer = setTimeout(() => setShow(false), DURATION);
+    return () => { clearTimeout(timer); document.body.style.overflow = ""; };
+  }, []);
+
+  // give scrolling back once it has gone
+  useEffect(() => {
+    if (!show) document.body.style.overflow = "";
+  }, [show]);
+
+  const skip = () => { if (Date.now() - start > SKIP_AFTER) setShow(false); };
+
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          key="splash"
+          onClick={skip}
+          initial={{ y: 0 }}
+          exit={{ y: "-100%" }}
+          transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
+          style={{ borderRadius: "0 0 50% 50% / 0 0 5% 5%" }}
+          className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-white"
+          role="status"
+          aria-label="Loading City Pin Builders"
+        >
+          {/* soft colour washes and a faint plot-grid */}
+          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(60% 50% at 20% 15%, rgba(29,91,214,0.14), transparent 70%), radial-gradient(55% 50% at 85% 90%, rgba(31,160,90,0.16), transparent 70%)" }} />
+          <div className="pointer-events-none absolute inset-0 opacity-[0.5]" style={{ backgroundImage: "linear-gradient(rgba(29,91,214,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(29,91,214,0.07) 1px, transparent 1px)", backgroundSize: "56px 56px", maskImage: "radial-gradient(circle at center, #000 10%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle at center, #000 10%, transparent 70%)" }} />
+
+          <div className="relative flex w-full flex-col items-center px-4 text-center sm:px-6">
+            {/* the real logo (transparent copy), revealed from the bottom up with soft rings spreading behind it */}
+            <div className="relative flex items-center justify-center">
+              {[0, 1, 2].map((i) => (
+                <motion.span key={i} className="absolute aspect-square w-[min(62vw,330px)] rounded-full border-2 border-blue/25"
+                  initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1.1 + i * 0.3, opacity: [0, 0.6, 0] }}
+                  transition={{ delay: 0.9 + i * 0.35, duration: 1.8, ease: "easeOut" }} />
+              ))}
+              <motion.img
+                src="/logo-clear.png?v=2" alt="City Pin Builders Land & Home's"
+                initial={{ clipPath: "inset(100% 0 0 0)", opacity: 0, scale: 0.94 }}
+                animate={{ clipPath: "inset(0% 0 0 0)", opacity: 1, scale: 1 }}
+                transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+                className="relative h-[min(44vh,330px)] w-auto drop-shadow-[0_18px_30px_rgba(15,47,107,0.18)] [@media(max-height:520px)]:h-[52vh]" />
+            </div>
+
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3, duration: 0.6 }} className="mt-5 max-w-[18rem] text-[10.5px] font-bold uppercase tracking-[0.18em] text-green sm:mt-6 sm:max-w-none sm:text-[13px] sm:tracking-[0.3em] [@media(max-height:520px)]:mt-2">Dream. Invest. Live Better.</motion.div>
+
+            {/* loading line */}
+            <div className="mt-7 h-1 w-40 overflow-hidden rounded-full bg-slate-200 sm:mt-9 sm:w-52 [@media(max-height:520px)]:mt-4">
+              <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ delay: 0.2, duration: 2.8, ease: "easeInOut" }} className="h-full rounded-full bg-gradient-to-r from-blue to-green" />
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
