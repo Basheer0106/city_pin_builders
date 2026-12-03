@@ -72,8 +72,8 @@ export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
 
           <div className="relative">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#8ee6b0]"><span className="h-1.5 w-1.5 rounded-full bg-[#8ee6b0]" />{t.enqKicker}</span>
-            <h3 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl">{t.enqTitle}</h3>
-            <p className="mt-3 max-w-sm text-[14.5px] leading-relaxed text-white/80">{t.enqSub}</p>
+            <h3 className="mt-5 text-3xl font-extrabold leading-tight sm:text-4xl">{f.kind === 4 ? "Sell Your Property" : t.enqTitle}</h3>
+            <p className="mt-3 max-w-sm text-[14.5px] leading-relaxed text-white/80">{f.kind === 4 ? "Want to sell a plot, land or house? Share the details and we will call you back to discuss it." : t.enqSub}</p>
 
             <div className="mt-8 space-y-3">
               {CONTACT.phones.map((p) => (
@@ -106,7 +106,7 @@ export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
           </div>
         ) : (
         <form onSubmit={submit} noValidate className="space-y-3.5 p-8 sm:p-11">
-          <div className="mb-1 text-[13px] font-bold uppercase tracking-[0.14em] text-green">{t.enqTitle}</div>
+          <div className="mb-1 text-[13px] font-bold uppercase tracking-[0.14em] text-green">{f.kind === 4 ? "Sell Your Property" : t.enqTitle}</div>
           {about && (
             <div className="flex items-center gap-2 rounded-2xl bg-green/10 px-4 py-2.5 text-[13px] font-semibold text-heading ring-1 ring-green/30">
               <Icon name="home" size={16} className="shrink-0 text-green" />
@@ -121,7 +121,9 @@ export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
           {f.kind === 4 && <p className="-mt-1 rounded-2xl bg-green/10 px-4 py-2.5 text-[12.5px] font-medium text-heading ring-1 ring-green/30">Selling a plot, land or house? Tell us where it is, its size and your expected price below. We will call you.</p>}
           <textarea rows={3} className={`${input} !pl-4`} placeholder={f.kind === 4 ? "Where is the property, its size and your expected price" : t.message} value={f.msg} onChange={set("msg")} />
           <button disabled={state === "sending"} className="btn btn-primary group w-full !py-4 text-sm disabled:opacity-70">{state === "sending" ? "Sending…" : t.send} <Icon name="arrow" size={16} className="transition group-hover:translate-x-1" /></button>
-          {f.kind !== 4 && <button type="button" onClick={() => setF({ ...f, kind: 4 })} className="block w-full text-center text-[13px] font-semibold text-blue hover:underline">Want to sell your property? Tap here</button>}
+          {f.kind !== 4
+            ? <button type="button" onClick={() => setF({ ...f, kind: 4 })} className="block w-full text-center text-[13px] font-semibold text-blue hover:underline">Want to sell your property? Tap here</button>
+            : <button type="button" onClick={() => setF({ ...f, kind: 0 })} className="block w-full text-center text-[13px] font-semibold text-blue hover:underline">← Looking to buy or rent? Tap here</button>}
           <p className="flex items-center justify-center gap-2 text-center text-[12px] text-ink/50"><Icon name="shield" size={14} className="text-green" />{t.sendHint}</p>
         </form>
         )}
