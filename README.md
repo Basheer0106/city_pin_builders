@@ -8,18 +8,25 @@ npm run dev        # http://localhost:3000
 npm run build      # production build
 ```
 
-## Content and the admin site
+## Content and the admin panel (no outside database)
 
-The properties, reviews, numbers (years, plots sold, ...), phone number and address shown on the site come from a
-**Supabase** database that is edited through a **separate admin website** (the `citypin-admin` project, on its own address).
-The contact form also saves each enquiry there.
+The website and its admin panel are one Next.js app. The owner signs in at **`/admin`** to add properties, "Currently selling"
+layouts, the home video, reviews and settings, and to read enquiries. Everything is stored by the site itself in one file
+(`db.json`), and uploaded photos and videos are kept next to it. No Supabase or other database account is needed.
 
-To connect this site to that database, copy `.env.local.example` to `.env.local` and paste in the two Supabase values
-(the same project the admin site uses). The database tables and the setup steps are in the admin project's `README.md`
-and `supabase/schema.sql`.
+Set these **environment variables** on the server (copy `.env.local.example` to `.env.local` when working locally):
 
-Without those two values, or if the database cannot be reached, the site shows the built-in content in `app/data.js`,
-so it never appears empty.
+| Name | What |
+|---|---|
+| `ADMIN_EMAIL` | The owner's sign-in email for `/admin` (required) |
+| `ADMIN_PASSWORD` | The owner's password. Choose a long one (required) |
+| `DATA_DIR` | Folder where `db.json` and `uploads/` are kept. Default `./data`. **If your host replaces the project folder on every deploy, point this to a folder outside the project** (for example `/home/youruser/city-pin-data`) so nothing is lost |
+| `INSTAGRAM_ACCESS_TOKEN` | Optional, see "Instagram reels" below |
+
+The first time the site runs it starts with the starting content in `app/lib/seed.json`. After that, `DATA_DIR/db.json` is the
+live data. **Back up `DATA_DIR`** now and then (it holds enquiries, reviews and uploads).
+
+Customers can leave a review at `/review`; it stays hidden until the owner approves it in Admin -> Reviews.
 
 ## Where things are
 
@@ -27,8 +34,11 @@ so it never appears empty.
 |---|---|
 | `app/page.js` | The home page, section by section |
 | `app/components/` | One file per section (Hero, About, Services, Featured, ...) |
-| `app/data.js` | Built-in content, used when the database is not connected |
-| `app/components/SiteData.js` | Loads the live content from Supabase |
+| `app/data.js` | Built-in text and fixed content |
+| `app/components/SiteData.js` | Loads the live content for the public pages |
+| `app/admin/` | The owner's admin panel (`/admin`) |
+| `app/api/db`, `app/api/auth`, `app/api/upload`, `app/uploads/` | The site's own data, sign-in, upload and file routes |
+| `app/lib/store.js`, `app/lib/seed.json` | Where data is saved, and the starting data |
 | `app/privacy`, `app/terms` | Privacy Policy and Terms pages |
 | `public/media/` | Photos and videos |
 

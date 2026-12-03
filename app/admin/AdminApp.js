@@ -242,7 +242,7 @@ function Login() {
     setBusy(true);
     setErr("");
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) setErr("Wrong email or password.");
+    if (error) setErr(error.message || "Wrong email or password.");
     setBusy(false);
   };
 

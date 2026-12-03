@@ -44,3 +44,7 @@ next-env.d.ts
 /.claude/
 /images-backup/
 /videos-backup/
+
+# local server data (database file and uploads)
+/data/
+!.env.local.example
