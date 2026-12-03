@@ -1,6 +1,6 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Splash from "./components/Splash";
+import SiteShell from "./components/SiteShell";
 
 const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"] });
 
@@ -14,8 +14,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={body.variable}>
       <body>
-        <Splash />
-        {children}
+        <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );

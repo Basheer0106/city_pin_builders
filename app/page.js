@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { T } from "./data";
 import Nav from "./components/Nav";
-import Hero from "./components/Hero";
+import Hero, { HeroMedia } from "./components/Hero";
 import SiteBg from "./components/SiteBg";
+import CurrentSelling from "./components/CurrentSelling";
 import Featured from "./components/Featured";
 import Services from "./components/Services";
 import Why from "./components/Why";
@@ -24,9 +25,11 @@ export default function Home() {
       <SiteBg />
       <Nav t={t} lang={lang} setLang={setLang} show filters={filters} setFilters={setFilters} />
       <Hero t={t} filters={filters} setFilters={setFilters} />
+      <CurrentSelling />
+      <Featured t={t} lang={lang} filters={filters} />
       <About t={t} />
       <Services t={t} setFilters={setFilters} />
-      <Featured t={t} lang={lang} filters={filters} />
+      <HeroMedia t={t} />
       <Why t={t} />
       <HowItWorks t={t} />
       <VideoRail t={t} lang={lang} />

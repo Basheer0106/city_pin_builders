@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Icon from "./Icons";
 import Select from "./Select";
-import { AREAS } from "../data";
+import { useSite } from "./SiteData";
 
 export const typeKeys = ["plot", "farm", "house", "commercial"];
 
 // Location chooser for the top bar: a pill that opens a short list of places.
 export function NavLocation({ t, filters, setFilters }) {
+  const { locations: LOCATIONS } = useSite();
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -20,7 +21,7 @@ export function NavLocation({ t, filters, setFilters }) {
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
 
-  const options = [{ value: "any", label: t.allLoc }, ...AREAS.map((a) => ({ value: a, label: a }))];
+  const options = [{ value: "any", label: t.allLoc }, ...LOCATIONS.map((a) => ({ value: a, label: a }))];
   const current = options.find((o) => o.value === filters.loc) || options[0];
   const pick = (v) => { setFilters({ ...filters, loc: v }); setOpen(false); document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" }); };
 

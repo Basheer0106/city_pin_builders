@@ -1,7 +1,7 @@
 // All listings and contact numbers below come from the client's Instagram (@citypinbuilders), posts of Nov 11-27 2026.
 export const CONTACT = {
-  phones: ["+91 96777 95110", "+91 94427 32757"], // 96777 95110 is the "Call us" number in the Instagram bio
-  whatsapp: "919442732757", // number shown on the 2 BHK flyer, used for pre-filled enquiries
+  phones: ["+91 96777 95110"], // the "Call us" number in the Instagram bio; add more numbers here only when the client confirms them
+  whatsapp: "919677795110", // used for pre-filled WhatsApp enquiries (same number)
   address: "Dharmapuri, Tamil Nadu",
   instagram: "https://www.instagram.com/citypinbuilders/",
   followers: "10.7K", // from the Instagram profile (@citypinbuilders)
@@ -10,9 +10,10 @@ export const CONTACT = {
   since: null,
   // TRUST NUMBERS shown in the bar under the hero.
   // !! PLACEHOLDER VALUES: replace these three with the client's REAL figures before the site goes live. Set a value to null to hide it.
-  years: 10,       // years City Pin Builders has been in the field
-  plotsSold: 120,  // plots sold so far
-  families: 100,   // happy families
+  years: 6,        // years City Pin Builders has been in the field
+  plotsSold: 80,   // plots sold so far
+  families: 60,    // happy customers
+  listed: 60,      // properties listed (shown as is; remove this line to use the number of cards in LISTINGS instead)
   blog: "https://citypinbuilders.blogspot.com/",
 };
 
@@ -35,6 +36,14 @@ export const LISTINGS = [
   { id: 9, type: "plot", band: "request", status: "sale", scene: "survey", title: "Plots in the VIP Area", ta: "VIP ஏரியாவில் பிளாட்டுகள்", area: null, price: "On request", detail: "Plots", post: IG("DftB4p8B87V"), date: "Nov 13" },
   { id: 10, type: "plot", band: "request", status: "sale", scene: "survey", title: "North-Facing Plot near Bus Stand", ta: "வடக்கு திசை பிளாட்", area: null, price: "On request", detail: "150 ft from bus stand", post: IG("Dfn4XxIBY0j"), date: "Nov 11" },
   { id: 11, type: "plot", band: "sqft", status: "sale", scene: "survey", title: "North-Facing Plot, Pennagaram Bypass", ta: "வடக்கு பார்த்த வீட்டுமனை", area: "Chinnathadangam", price: "₹2,200 / sq ft", detail: "1,500 sq ft", post: IG("DfmDZW_TtBR", false), date: "Nov 11" },
+  { id: 12, type: "plot", band: "request", status: "sale", scene: "survey", title: "Plot For Sale in Krishnagiri", ta: "கிருஷ்ணகிரியில் பிளாட் விற்பனைக்கு", area: "Krishnagiri", price: "On request", detail: "Plot", post: IG("DgbYMryMOu5"), date: "Dec 2" },
+  { id: 13, type: "house", band: "rent", status: "rent", scene: "keys", title: "House For Rent near Pattalamman Koil", ta: "பட்டாளம்மன் கோவில் அருகில் வாடகை வீடு", area: "Dharmapuri", price: "On request", detail: "Near Pattalamman Koil", post: IG("DgY6T8YzOmG", false), date: "Dec 1" },
+  { id: 14, type: "plot", band: "request", status: "sale", scene: "survey", title: "2 East-Facing Plots near Collector Bungalow", ta: "கலெக்டர் பங்களா அருகில் 2 வீட்டு மனைகள்", area: "Dharmapuri", price: "On request", detail: "2 plots, east facing", post: IG("DgWTkORTA6T"), date: "Dec 1" },
+  { id: 15, type: "house", band: "request", status: "sale", scene: "keys", title: "Budget-Friendly House For Sale", ta: "பட்ஜெட்டுக்கு ஏற்ற வீடு விற்பனைக்கு", area: "Dharmapuri", price: "Low price", detail: "Ready house", post: IG("DfxVFSzT0im", false), date: "Nov 27" },
+  { id: 16, type: "commercial", band: "request", status: "sale", scene: "survey", title: "Commercial Land For Sale", ta: "வணிக நிலம் விற்பனைக்கு", area: "Dharmapuri", price: "On request", detail: "Road access", post: IG("Dfiuy0FsTkw"), date: "Nov 24" },
+  { id: 17, type: "commercial", band: "rent", status: "rent", scene: "survey", title: "Shop For Rent in Pennagaram", ta: "பென்னாகரத்தில் கடை வாடகைக்கு", area: "Pennagaram", price: "On request", detail: "Commercial shop", post: IG("DfbAUvYMh6c"), date: "Nov 22" },
+  { id: 18, type: "plot", band: "request", status: "sale", scene: "survey", title: "1,000 sq ft Plot near New Bus Stand", ta: "பஸ் நிலையம் அருகே 1000 சதுர அடி மனை", area: "Dharmapuri", price: "On request", detail: "1,000 sq ft", post: IG("DfYbjkaMQKn"), date: "Nov 21" },
+  { id: 19, type: "house", band: "lakh", status: "sale", scene: "keys", title: "House For Sale at ₹25 Lakhs (DTCP / RERA)", ta: "25 லட்சத்தில் கனவு வீடு", area: "Dharmapuri", price: "₹25 Lakhs", detail: "DTCP & RERA approved", post: IG("DfV20Wlsluc"), date: "Nov 20" },
 ];
 
 // PLACEHOLDER testimonials: Instagram has no reviews to copy. Replace name/role/text with real client feedback before launch.
@@ -45,6 +54,16 @@ export const REVIEWS = [
 ];
 
 export const AREAS =[...new Set(LISTINGS.map((l) => l.area).filter(Boolean))];
+// Towns offered in the top-bar location chooser, then the smaller areas our listings come from.
+// All current listings are in or around Dharmapuri, so choosing "Dharmapuri" shows every listing; the other towns
+// show listings as soon as one is tagged with that area in LISTINGS.
+export const CITIES = ["Dharmapuri", "Krishnagiri", "Salem", "Hosur"];
+// Instagram reels for the Videos section. They are their own list, not tied to the featured properties:
+// the admin panel's Reels page replaces this built-in list once at least one reel is added there.
+export const REELS = LISTINGS.filter((l) => l.post.includes("/reel/")).map((l) => ({
+  id: `b${l.id}`, title: l.title, ta: l.ta, post: l.post, image: `/media/listings/${l.id}.jpg`, scene: l.scene, date: l.date, price: l.price,
+}));
+export const LOCATIONS =[...CITIES, ...AREAS.filter((a) => !CITIES.includes(a))];
 
 const en = {
   nav: ["Home", "About Us", "Services", "Plots", "How it works", "Videos", "Contact"],
@@ -60,7 +79,7 @@ const en = {
     "Clear details and documents shared before you decide",
     "Honest guidance from the first call to registration",
   ],
-  cta: "Book a Site Visit",
+  cta: "Get Property Details",
   kicker: "PLOTS · FARM LAND · HOMES",
   heroA: "Your Dream Plot",
   heroB: "Awaits",
@@ -77,7 +96,7 @@ const en = {
   playTalk: "Watch: who we are",
   brandKicker: "Who we are", brandTitle: "City Pin Builders Land & Home's",
   brandText: "Plot specialists in and around Dharmapuri. We help families buy land with clear details, a site visit and honest guidance.",
-  yearsLabel: "Years in the field", followersLabel: "Instagram followers", listedLabel: "Properties listed", plotsLabel: "Plots sold", familiesLabel: "Happy families", postsLabel: "Posts & reels",
+  yearsLabel: "Years in the field", followersLabel: "Instagram followers", listedLabel: "Properties listed", plotsLabel: "Plots sold", familiesLabel: "Happy customers", postsLabel: "Posts & reels",
   howKicker: "How buying works", howTitle: "Buy your plot in 4 simple steps", howSub: "No hidden steps. We stay with you from the first call to registration.", plotToHome: ["Your plot", "Your home", "From an empty plot to the home you build on it"],
   steps: [
     ["Enquiry", "Call or WhatsApp us. Tell us your budget and preferred area."],
@@ -85,8 +104,8 @@ const en = {
     ["Document check", "We go through the papers together, so you decide with full clarity."],
     ["Registration", "We guide you through registration and hand over your plot."],
   ],
-  enqKicker: "Contact us", enqTitle: "Book a site visit", enqSub: "Tell us what you are looking for and we will call you back. You can also call or chat with us directly.",
-  callNow: "Call now", chatWa: "Chat on WhatsApp", visitDate: "Preferred visit date (optional)", badPhone: "Please enter a 10-digit phone number.", sendHint: "Opens WhatsApp with your details filled in.",
+  enqKicker: "Contact us", enqTitle: "Get Property Details", enqSub: "Tell us what you are looking for and we will call you back. You can also call or chat with us directly.",
+  callNow: "Call now", chatWa: "Chat on WhatsApp", visitDate: "Preferred visit date (optional)", badPhone: "Please enter a 10-digit phone number.", sendHint: "We will call you back soon.",
   videos: "Watch Our Videos", videosSub: "Reels and walkthroughs of our latest plots and homes.", viewChannel: "See all on Instagram",
   clear: "Clear",
   trust: [
@@ -137,8 +156,8 @@ const en = {
   ctaTitle: ["Your Next Home. ", "Our Promise."],
   contactUs: "Contact Us",
   contactTitle: "Let's find your place",
-  contactSub: "Send us a message. It opens on WhatsApp so you get a fast reply.",
-  name: "Your name", phone: "Phone number", looking: "I am looking for", message: "Anything else?", send: "Send on WhatsApp",
+  contactSub: "Send us your details and we will call you back.",
+  name: "Your name", phone: "Phone number", looking: "I am looking for", message: "Anything else?", send: "Submit",
   enquire: "Enquire on WhatsApp", enquireShort: "Enquire",
   quick: "Quick Links", resources: "Resources", contactCol: "Contact Us", follow: "Follow Us",
   resList: ["Instagram", "Reels", "WhatsApp", "Old Blog", "Contact"],
@@ -164,7 +183,7 @@ const ta = {
     "முடிவுக்கு முன் தெளிவான விவரங்கள், ஆவணங்கள்",
     "முதல் அழைப்பிலிருந்து பதிவு வரை நேர்மையான வழிகாட்டல்",
   ],
-  cta: "நேரில் பார்க்க பதிவு",
+  cta: "சொத்து விவரங்கள் பெற",
   kicker: "மனைகள் · விவசாய நிலம் · வீடுகள்",
   heroA: "உங்கள் கனவு மனை",
   heroB: "காத்திருக்கிறது",
@@ -189,7 +208,7 @@ const ta = {
     ["ஆவணச் சரிபார்ப்பு", "ஆவணங்களை சேர்ந்து பார்ப்போம். தெளிவாக முடிவெடுங்கள்."],
     ["பதிவு", "பதிவில் வழிகாட்டி, மனையை உங்களிடம் ஒப்படைப்போம்."],
   ],
-  enqKicker: "தொடர்பு", enqTitle: "நேரில் பார்க்க பதிவு செய்யுங்கள்", enqSub: "உங்கள் தேவையைச் சொல்லுங்கள், நாங்கள் அழைப்போம். நேரடியாக அழைக்கலாம் அல்லது வாட்ஸ்அப் செய்யலாம்.",
+  enqKicker: "தொடர்பு", enqTitle: "சொத்து விவரங்களைப் பெறுங்கள்", enqSub: "உங்கள் தேவையைச் சொல்லுங்கள், நாங்கள் அழைப்போம். நேரடியாக அழைக்கலாம் அல்லது வாட்ஸ்அப் செய்யலாம்.",
   callNow: "இப்போது அழைக்க", chatWa: "வாட்ஸ்அப்பில் பேச", visitDate: "விரும்பும் பார்வை தேதி (விருப்பம்)", badPhone: "10 இலக்க தொலைபேசி எண்ணை உள்ளிடுங்கள்.", sendHint: "உங்கள் விவரங்களுடன் வாட்ஸ்அப் திறக்கும்.",
   videos: "எங்கள் வீடியோக்கள்", videosSub: "எங்கள் புதிய மனைகள், வீடுகளின் ரீல்ஸ்.", viewChannel: "Instagram-இல் அனைத்தும்",
   clear: "அழி",
@@ -257,4 +276,4 @@ const ta = {
 
 export const T = { en, ta: { ...en, ...ta } };
 
-export const waLink = (text) => `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(text)}`;
+export const waLink = (text, number = CONTACT.whatsapp) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

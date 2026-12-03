@@ -4,14 +4,26 @@ import { motion } from "framer-motion";
 import Media from "./Media";
 import Icon from "./Icons";
 import SectionHead from "./SectionHead";
-import { CONTACT, LISTINGS } from "../data";
+import { useSite } from "./SiteData";
+import { REELS } from "../data";
 
 // Cinematic reel carousel: the centre reel is big and plays inline (Instagram's official embed),
 // the others sit smaller and dimmed on both sides. Click a side card, use the arrows, drag, or wait.
 export default function VideoRail({ t, lang }) {
-  const reels = LISTINGS.filter((l) => l.post.includes("/reel/"));
+  const { contact: CONTACT } = useSite();
+  // Reels come straight from the business's Instagram account (see app/api/instagram/route.js).
+  // Until that is connected, or if Instagram cannot be reached, the built-in reels are shown.
+  const [fromInstagram, setFromInstagram] = useState(null);
+  useEffect(() => {
+    let off = false;
+    fetch("/api/instagram").then((r) => (r.ok ? r.json() : null)).then((d) => { if (!off && d?.reels?.length) setFromInstagram(d.reels); }).catch(() => {});
+    return () => { off = true; };
+  }, []);
+  const codeOf = (u) => (u || "").match(new RegExp("instagram\\.com/(?:[^/?#]+/)?(?:reels?|p|tv)/([^/?#]+)"))?.[1];
+  const reels = (fromInstagram || REELS).filter((l) => codeOf(l.post));
   const n = reels.length;
   const [active, setActive] = useState(Math.min(2, n - 1));
+  useEffect(() => { setActive((a) => Math.min(a, Math.max(0, n - 1))); }, [n]);
   const [playing, setPlaying] = useState(false);
   const [hover, setHover] = useState(false);
   const [narrow, setNarrow] = useState(false);
@@ -46,6 +58,7 @@ export default function VideoRail({ t, lang }) {
     return Math.sign(off) * d;
   };
 
+  if (n === 0) return null;
   return (
     <section id="videos" className="py-10">
       <div className="relative overflow-hidden bg-gradient-to-b from-[#071a3d] via-[#0a2556] to-[#0c3a52] pb-12 pt-12">
@@ -73,7 +86,7 @@ export default function VideoRail({ t, lang }) {
               if (off < -n / 2) off += n;
               const abs = Math.abs(off);
               const centre = off === 0;
-              const code = r.post.match(/reel\/([^/?]+)/)?.[1];
+              const code = codeOf(r.post);
               return (
                 <motion.div
                   key={r.id}
@@ -92,11 +105,11 @@ export default function VideoRail({ t, lang }) {
                     className={`group relative h-full w-full cursor-pointer overflow-hidden rounded-[1.6rem] bg-black ring-1 transition-shadow duration-500 ${centre ? "shadow-[0_30px_70px_rgba(0,0,0,0.55)] ring-white/40" : "ring-white/10"}`}
                   >
                     {centre && playing && code ? (
-                      <iframe src={`https://www.instagram.com/reel/${code}/embed`} title={r.title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="absolute inset-0 h-full w-full border-0 bg-white" />
+                      <iframe src={`https://www.instagram.com/p/${code}/embed`} title={r.title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="absolute inset-0 h-full w-full border-0 bg-white" />
                     ) : (
                       <>
                         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
-                          <Media scene={r.scene} src={`/media/listings/${r.id}.jpg`} position="center 30%" still className="h-full w-full" />
+                          <Media scene={r.scene} src={r.image || `/media/listings/${r.id}.jpg`} position="center 30%" still className="h-full w-full" />
                         </div>
                         <div className={`absolute inset-0 transition-colors duration-500 ${centre ? "bg-gradient-to-t from-black/75 via-black/5 to-black/20" : "bg-gradient-to-t from-black/80 via-black/30 to-black/45"}`} />
                         <span className="absolute inset-0 flex items-center justify-center">
@@ -104,7 +117,7 @@ export default function VideoRail({ t, lang }) {
                         </span>
                         <div className="absolute inset-x-0 bottom-0 p-4 text-white">
                           <div className={`font-bold leading-snug ${centre ? "text-[16px]" : "text-[13px]"} line-clamp-2`}>{lang === "ta" ? r.ta : r.title}</div>
-                          {centre && <div className="mt-1 text-[12px] text-white/70">{r.date}, 2026 · {r.price}</div>}
+                          {centre && <div className="mt-1 text-[12px] text-white/70">{[r.date, r.price].filter(Boolean).join(" · ")}</div>}
                         </div>
                         <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-white backdrop-blur">Reel</span>
                       </>

@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import Media from "./Media";
 import Icon from "./Icons";
 import TrustBar from "./TrustBar";
-import { CONTACT } from "../data";
+import { useSite } from "./SiteData";
 
 // Instagram reel (Nov 13) where the owner speaks to camera. Shown through Instagram's official embed.
 const TALK_REEL = "DftB4p8B87V";
@@ -17,7 +17,7 @@ function EmbedModal({ reel, title, onClose }) {
     <div onClick={onClose} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0a2556]/80 p-4 backdrop-blur-sm">
       <div onClick={(e) => e.stopPropagation()} className="relative w-[min(92vw,420px)] overflow-hidden rounded-3xl bg-white shadow-2xl">
         <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-lg text-white">×</button>
-        <iframe src={`https://www.instagram.com/reel/${reel}/embed`} title={title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="block h-[min(86vh,720px)] w-full border-0" />
+        <iframe src={`https://www.instagram.com/p/${reel}/embed`} title={title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="block h-[min(86vh,720px)] w-full border-0" />
       </div>
     </div>,
     document.body
@@ -42,11 +42,32 @@ function Tile({ className = "", caption, scene, src, video, live }) {
 
 // The team speaking to camera: poster + play button, click to watch with sound.
 function TalkTile({ t, className = "" }) {
+  const { contact: C } = useSite();
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [embed, setEmbed] = useState(false);
+  // the admin panel can set an uploaded video and/or an Instagram reel, a cover photo and a caption
+  const custom = !!(C.talkVideo || C.talkReel);
+  const videoSrc = C.talkVideo || "/media/hero/owner.mp4";
+  const reel = C.talkReel || TALK_REEL;
+  const cover = C.talkCover || (custom ? "" : "/media/listings/9.jpg");
+  const caption = C.talkCaption || t.playTalk;
+  const inlineReel = !!(C.talkReel && !C.talkVideo);
+  // Instagram's embed has its own header and footer; draw it larger than the tile so only the video stays inside
+  const boxRef = useRef(null);
+  const [box, setBox] = useState({ w: 300, h: 400 });
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth || 300, h: el.clientHeight || 400 }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const iw = Math.max(box.w * 1.44, (box.h - 0) / 1.2 + 2);
+  // an Instagram-only setup has no file to play, so it opens the reel pop-up straight away
+  const onPlay = () => (failed || (C.talkReel && !C.talkVideo) ? setEmbed(true) : setPlaying(true));
   return (
-    <motion.div whileHover={{ y: -6 }} className={`relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue to-[#0f2f6b] shadow-[0_16px_44px_rgba(15,47,107,0.2)] ${className}`}>
+    <motion.div ref={boxRef} whileHover={{ y: -6 }} className={`relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue to-[#0f2f6b] shadow-[0_16px_44px_rgba(15,47,107,0.2)] ${className}`}>
       {/* illustrated placeholder until public/media/hero/owner.mp4 exists */}
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-white">
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/30"><Icon name="user" size={46} stroke={1.4} /></div>
@@ -55,21 +76,28 @@ function TalkTile({ t, className = "" }) {
         </div>
       </div>
       {/* poster: the reel's own cover from Instagram, or hero/owner.jpg if you add one */}
-      <img src="/media/listings/9.jpg" alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover object-top" />
-      <img src="/media/hero/owner.jpg" alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover" />
+      {cover && <img src={cover} alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover object-top" />}
+      {/* an uploaded video plays by itself, muted and looping (browsers only allow sound after a tap) */}
+      {C.talkVideo && !playing && <video src={C.talkVideo} poster={C.talkCover || undefined} autoPlay muted loop playsInline preload="auto" className="absolute inset-0 h-full w-full object-cover" />}
+      {!custom && <img src="/media/hero/owner.jpg" alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover" />}
       {playing && !failed && (
-        <video src="/media/hero/owner.mp4" controls autoPlay playsInline onError={() => { setFailed(true); setPlaying(false); setEmbed(true); }} className="absolute inset-0 z-10 h-full w-full bg-black object-cover" />
+        <video src={videoSrc} controls autoPlay playsInline onError={() => { setFailed(true); setPlaying(false); setEmbed(true); }} className="absolute inset-0 z-10 h-full w-full bg-black object-cover" />
       )}
-      {embed && <EmbedModal reel={TALK_REEL} title={t.playTalk} onClose={() => setEmbed(false)} />}
-      {!playing && (
+      {embed && <EmbedModal reel={reel} title={caption} onClose={() => setEmbed(false)} />}
+      {/* only an Instagram reel is set: show the reel itself in the tile (Instagram requires a tap to play) */}
+      {inlineReel && (
+        <iframe src={`https://www.instagram.com/p/${C.talkReel}/embed`} title={caption} allow="autoplay; encrypted-media; fullscreen" allowFullScreen scrolling="no"
+          style={{ left: -(iw - box.w) / 2, width: iw, top: -64, height: 64 + iw * 1.2 + 320 }} className="absolute z-10 border-0 bg-black" />
+      )}
+      {!playing && !inlineReel && (
         <>
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a2556]/75 via-transparent to-transparent" />
-          <button onClick={() => (failed ? setEmbed(true) : setPlaying(true))} aria-label={t.playTalk}
+          <button onClick={onPlay} aria-label={caption}
             className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-blue shadow-[0_10px_30px_rgba(0,0,0,0.3)] transition hover:scale-110">
             <span className="absolute inset-0 rounded-full bg-white/50" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
             <Icon name="play" size={24} fill />
           </button>
-          <span className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-bold text-heading shadow-md"><span className="h-2 w-2 rounded-full bg-green" />{t.playTalk}</span>
+          <span className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-bold text-heading shadow-md"><span className="h-2 w-2 rounded-full bg-green" />{caption}</span>
         </>
       )}
     </motion.div>
@@ -77,6 +105,7 @@ function TalkTile({ t, className = "" }) {
 }
 
 export default function Hero({ t, filters, setFilters }) {
+  const { contact: CONTACT } = useSite();
   return (
     <section id="top" className="relative pb-10">
       {/* photo background: the owner on the marked plots. Headline sits on the open right-hand side. */}
@@ -116,9 +145,18 @@ export default function Hero({ t, filters, setFilters }) {
 
       <div className="relative z-10 mx-auto -mt-16 max-w-[1300px] px-5 sm:px-8">
         <TrustBar t={t} />
+      </div>
+    </section>
+  );
+}
 
-        {/* media row: land photo | construction video | team speaking | more photos */}
-        <motion.div {...fade(0.8)} className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-12 lg:h-[520px] lg:grid-cols-4 lg:grid-rows-2">
+// The photo and video grid (land photo | construction video | team speaking | more photos).
+// It sits on the home page just below "Currently Selling".
+export function HeroMedia({ t }) {
+  return (
+    <section className="relative pb-10 pt-4">
+      <div className="mx-auto max-w-[1300px] px-5 sm:px-8">
+        <motion.div {...fade(0.2)} className="grid grid-cols-2 gap-3 sm:gap-4 lg:h-[520px] lg:grid-cols-4 lg:grid-rows-2">
           <Tile className="col-span-2 h-60 lg:col-span-1 lg:h-auto lg:row-span-2" caption={t.tiles[0]} scene="survey" src="/media/hero/land.jpg" video="/media/hero/plots.mp4" />
           <Tile className="col-span-2 h-60 lg:h-auto lg:col-span-2" caption={t.tiles[1]} scene="build" video="/media/hero/future.mp4" />
           <TalkTile t={t} className="col-span-2 h-80 lg:col-span-1 lg:h-auto lg:row-span-2" />

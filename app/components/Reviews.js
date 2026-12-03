@@ -3,11 +3,14 @@ import { useRef } from "react";
 import { motion } from "framer-motion";
 import Icon from "./Icons";
 import SectionHead from "./SectionHead";
-import { REVIEWS } from "../data";
+import { useSite } from "./SiteData";
 
 export default function Reviews({ t }) {
+  const { reviews: REVIEWS } = useSite();
   const rail = useRef(null);
   const by = (d) => rail.current?.scrollBy({ left: d * 360, behavior: "smooth" });
+
+  if (REVIEWS.length === 0) return null; // nothing to show until the owner adds a review
 
   return (
     <section id="reviews" className="relative overflow-hidden">
@@ -28,7 +31,7 @@ export default function Reviews({ t }) {
                 <p className="text-[13px] font-medium leading-snug text-heading">“{r.text}”</p>
                 <div className="mt-3 flex items-end justify-between gap-2">
                   <div><div className="text-[12px] font-bold">{r.name}</div><div className="text-[10px] text-ink/55">{r.role}</div></div>
-                  <span className="text-sm tracking-tight text-amber-400">★★★★★</span>
+                  <span className="text-sm tracking-tight text-amber-400" aria-label={`${r.rating || 5} out of 5 stars`}>{"★".repeat(r.rating || 5)}<span className="text-slate-300">{"★".repeat(5 - (r.rating || 5))}</span></span>
                 </div>
               </div>
             </motion.div>

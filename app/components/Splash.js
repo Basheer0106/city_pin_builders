@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 // How long the screen stays before it lifts away (milliseconds).
@@ -11,9 +11,10 @@ const SKIP_AFTER = 1200;
 // then the whole screen lifts away. It plays on every fresh load of the site and can be skipped with a tap after a moment.
 export default function Splash() {
   const [show, setShow] = useState(true);
-  const [start] = useState(() => Date.now());
+  const start = useRef(0); // set when it appears (Date.now() cannot be read while the page is prerendered)
 
   useEffect(() => {
+    start.current = Date.now();
     document.body.style.overflow = "hidden";
     const timer = setTimeout(() => setShow(false), DURATION);
     return () => { clearTimeout(timer); document.body.style.overflow = ""; };
@@ -24,7 +25,7 @@ export default function Splash() {
     if (!show) document.body.style.overflow = "";
   }, [show]);
 
-  const skip = () => { if (Date.now() - start > SKIP_AFTER) setShow(false); };
+  const skip = () => { if (Date.now() - start.current > SKIP_AFTER) setShow(false); };
 
   return (
     <AnimatePresence>
@@ -53,7 +54,7 @@ export default function Splash() {
                   transition={{ delay: 0.9 + i * 0.35, duration: 1.8, ease: "easeOut" }} />
               ))}
               <motion.img
-                src="/logo-clear.png?v=2" alt="City Pin Builders Land & Home's"
+                src="/logo-clear.png?v=3" alt="City Pin Builders Land & Home's"
                 initial={{ clipPath: "inset(100% 0 0 0)", opacity: 0, scale: 0.94 }}
                 animate={{ clipPath: "inset(0% 0 0 0)", opacity: 1, scale: 1 }}
                 transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}

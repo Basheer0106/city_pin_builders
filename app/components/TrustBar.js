@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useInView } from "framer-motion";
 import Icon from "./Icons";
-import { CONTACT, LISTINGS } from "../data";
+import { useSite } from "./SiteData";
 
 function Count({ to, decimals = 0 }) {
   const ref = useRef(null);
@@ -19,6 +19,7 @@ function Count({ to, decimals = 0 }) {
 // Trust numbers bar that overlaps the bottom of the hero: years in the field, plots sold, happy families, properties listed.
 // The first three come from CONTACT in app/data.js (currently placeholders: replace with the client's real figures).
 export default function TrustBar({ t }) {
+  const { contact: CONTACT, listings: LISTINGS } = useSite();
   const [year, setYear] = useState(null);
   useEffect(() => setYear(new Date().getFullYear()), []);
 
@@ -27,7 +28,7 @@ export default function TrustBar({ t }) {
     years != null && { icon: "trophy", n: years, suffix: "+", label: t.yearsLabel },
     CONTACT.plotsSold != null && { icon: "pin", n: CONTACT.plotsSold, suffix: "+", label: t.plotsLabel },
     CONTACT.families != null && { icon: "heart", n: CONTACT.families, suffix: "+", label: t.familiesLabel },
-    { icon: "building", n: LISTINGS.length, suffix: "", label: t.listedLabel },
+    { icon: "building", n: CONTACT.listed ?? LISTINGS.length, suffix: "", label: t.listedLabel },
   ].filter(Boolean);
 
   const cols = { 6: "lg:grid-cols-6", 5: "lg:grid-cols-5", 4: "lg:grid-cols-4", 3: "lg:grid-cols-3" }[items.length] || "lg:grid-cols-3";

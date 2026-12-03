@@ -1,20 +1,21 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import Logo from "./Logo";
 import Icon from "./Icons";
-import { CONTACT, WA_CHAT, waLink } from "../data";
+import { WA_CHAT, waLink } from "../data";
+import { useSite } from "./SiteData";
 
 const head = "mb-4 text-[13px] font-bold text-white";
 const link = "text-[12px] font-medium text-white transition hover:text-[#8ee6b0]";
 
 export default function Footer({ t, openContact, base = "" }) {
+  const { contact: CONTACT } = useSite();
   const [mail, setMail] = useState("");
   const quick = [["top", t.nav[0]], ["about", t.nav[1]], ["services", t.nav[2]], ["properties", t.nav[3]], ["process", t.nav[4]], ["videos", t.nav[5]]];
 
   const subscribe = (e) => {
     e.preventDefault();
-    window.open(waLink(`Hello City Pin Builders, please send me property updates. My email: ${mail}`), "_blank", "noopener");
+    window.open(waLink(`Hello City Pin Builders, please send me property updates. My email: ${mail}`, CONTACT.whatsapp), "_blank", "noopener");
     setMail("");
   };
 
@@ -27,7 +28,8 @@ export default function Footer({ t, openContact, base = "" }) {
 
       <div className="mx-auto grid max-w-[1300px] gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.9fr_0.9fr_1.3fr_1.6fr]">
         <div>
-          <Logo size={50} />
+          {/* the real logo, footer version (public/logo-footer.png): same artwork with the black text turned white and the teal brightened */}
+          <img src="/logo-footer.png?v=1" alt="City Pin Builders Land & Home's" className="h-40 w-auto sm:h-44" />
           <p className="mt-4 text-[13px] font-medium text-[#8ee6b0]">{t.tag}</p>
           <div className="mt-5 flex items-center gap-6 text-white">
             <a href={CONTACT.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="transition hover:text-[#8ee6b0]"><Icon name="insta" size={19} /></a>

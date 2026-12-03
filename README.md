@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# City Pin Builders: public website
 
-## Getting Started
+The public website for City Pin Builders Land & Home's (Dharmapuri, Tamil Nadu), built with Next.js.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Content and the admin site
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+The properties, reviews, numbers (years, plots sold, ...), phone number and address shown on the site come from a
+**Supabase** database that is edited through a **separate admin website** (the `citypin-admin` project, on its own address).
+The contact form also saves each enquiry there.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To connect this site to that database, copy `.env.local.example` to `.env.local` and paste in the two Supabase values
+(the same project the admin site uses). The database tables and the setup steps are in the admin project's `README.md`
+and `supabase/schema.sql`.
 
-## Learn More
+Without those two values, or if the database cannot be reached, the site shows the built-in content in `app/data.js`,
+so it never appears empty.
 
-To learn more about Next.js, take a look at the following resources:
+## Where things are
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Path | What |
+|---|---|
+| `app/page.js` | The home page, section by section |
+| `app/components/` | One file per section (Hero, About, Services, Featured, ...) |
+| `app/data.js` | Built-in content, used when the database is not connected |
+| `app/components/SiteData.js` | Loads the live content from Supabase |
+| `app/privacy`, `app/terms` | Privacy Policy and Terms pages |
+| `public/media/` | Photos and videos |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Instagram reels in "Watch Our Videos"
 
-## Deploy on Vercel
+The Videos section is not edited in the admin panel. It reads the newest reels from the business's own Instagram account
+(`app/api/instagram/route.js`, Instagram's official API, refreshed about once an hour). Until it is connected, the site shows
+the built-in reels from `app/data.js`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To connect it (the account owner does this once):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. The Instagram account must be a **Business** or **Creator** account (Instagram app -> Settings -> Account type).
+2. In Meta for Developers (developers.facebook.com) create an app, add the **Instagram API with Instagram login** product,
+   add the Instagram account as a tester and generate an **access token**.
+3. Put the token in the hosting environment (and `.env.local` when running locally) as `INSTAGRAM_ACCESS_TOKEN`.
+   Never commit it. Long-lived tokens last 60 days and can be refreshed from the same Meta page.

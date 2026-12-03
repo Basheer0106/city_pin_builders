@@ -5,7 +5,9 @@ import Media from "./Media";
 import Icon from "./Icons";
 import Select from "./Select";
 import Footer from "./Footer";
-import { CONTACT, WA_CHAT, waLink } from "../data";
+import { WA_CHAT, waLink } from "../data";
+import { saveEnquiry } from "../lib/supabase";
+import { useSite } from "./SiteData";
 
 // input with a leading icon
 function Field({ icon, children }) {
@@ -21,16 +23,21 @@ const input = "w-full rounded-2xl border border-slate-200 bg-[#f8faff] py-3.5 pl
 // The enquiry card: contact details on the left, the form on the right. Used on the home page and on /contact.
 // `wrap` sets the spacing around the card (the home page tucks it under the call-to-action band).
 export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
+  const { contact: CONTACT } = useSite();
   const [f, setF] = useState({ name: "", phone: "", kind: 0, date: "", msg: "" });
   const [err, setErr] = useState("");
+  const [state, setState] = useState("idle"); // idle | sending | done
   const [today, setToday] = useState("");
   useEffect(() => setToday(new Date().toISOString().slice(0, 10)), []);
+  const [about, setAbout] = useState(""); // the property the visitor tapped Enquire on
   const nameRef = useRef(null);
 
   // a property's Enquire button fills in the message and property type
   useEffect(() => {
     const on = (e) => {
       setF((p) => ({ ...p, msg: e.detail.msg, kind: e.detail.kind }));
+      setAbout(e.detail.title || "");
+      setState("idle");
       setErr("");
       setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 700);
     };
@@ -40,12 +47,16 @@ export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
 
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr(""); };
 
-  const submit = (e) => {
+  // the details go to the admin panel's Enquiries inbox; the owner calls back
+  const submit = async (e) => {
     e.preventDefault();
+    if (state === "sending") return;
     const digits = f.phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
     if (digits.length !== 10) { setErr(t.badPhone); return; }
-    const when = f.date ? ` Preferred visit date: ${f.date}.` : "";
-    window.open(waLink(`Hello City Pin Builders. I am ${f.name.trim()} (${digits}). Looking for: ${t.types[f.kind]}.${when} ${f.msg.trim()}`), "_blank", "noopener");
+    setState("sending");
+    const ok = await saveEnquiry({ name: f.name.trim(), phone: digits, kind: t.types[f.kind], message: `${f.msg.trim()}${f.date ? ` (preferred visit: ${f.date})` : ""}` });
+    if (ok) { setState("done"); setAbout(""); setF({ name: "", phone: "", kind: 0, date: "", msg: "" }); }
+    else { setState("idle"); setErr(`We could not send your details. Please call ${CONTACT.phones[0]}.`); }
   };
 
   return (
@@ -86,18 +97,32 @@ export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
         </div>
 
         {/* form */}
+        {state === "done" ? (
+          <div className="flex flex-col items-center justify-center p-8 text-center sm:p-11">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-green/15 text-green"><Icon name="shield" size={30} /></span>
+            <h3 className="mt-5 text-2xl font-extrabold text-heading">Thank you!</h3>
+            <p className="mt-2 max-w-xs text-[14.5px] leading-relaxed text-ink/65">We have received your details and will call you back soon.</p>
+            <button type="button" onClick={() => setState("idle")} className="btn btn-outline mt-6">Send another enquiry</button>
+          </div>
+        ) : (
         <form onSubmit={submit} noValidate className="space-y-3.5 p-8 sm:p-11">
           <div className="mb-1 text-[13px] font-bold uppercase tracking-[0.14em] text-green">{t.enqTitle}</div>
+          {about && (
+            <div className="flex items-center gap-2 rounded-2xl bg-green/10 px-4 py-2.5 text-[13px] font-semibold text-heading ring-1 ring-green/30">
+              <Icon name="home" size={16} className="shrink-0 text-green" />
+              <span className="min-w-0 flex-1 truncate">Enquiring about: {about}</span>
+              <button type="button" onClick={() => { setAbout(""); setF((p) => ({ ...p, msg: "" })); }} aria-label="Clear" className="text-lg leading-none text-ink/50 hover:text-ink">×</button>
+            </div>
+          )}
           <Field icon="user"><input ref={nameRef} required className={input} placeholder={t.name} value={f.name} onChange={set("name")} autoComplete="name" /></Field>
           <Field icon="phone"><input required inputMode="numeric" className={`${input} ${err ? "!border-red-400 !ring-4 !ring-red-100" : ""}`} placeholder={t.phone} value={f.phone} onChange={set("phone")} autoComplete="tel" maxLength={14} /></Field>
           {err && <p className="-mt-2 flex items-center gap-1.5 text-[12px] font-medium text-red-600"><span className="h-1.5 w-1.5 rounded-full bg-red-500" />{err}</p>}
           <Select light icon="home" label={t.looking} value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={t.types.map((o, k) => ({ value: k, label: o }))} />
-          <Field icon="calendar"><input type="date" aria-label={t.visitDate} className={`${input} ${f.date ? "" : "text-ink/45"}`} value={f.date} onChange={set("date")} min={today || undefined} /></Field>
-          <p className="-mt-2 pl-1 text-[11px] text-ink/50">{t.visitDate}</p>
           <textarea rows={3} className={`${input} !pl-4`} placeholder={t.message} value={f.msg} onChange={set("msg")} />
-          <button className="btn btn-primary group w-full !py-4 text-sm">{t.send} <Icon name="arrow" size={16} className="transition group-hover:translate-x-1" /></button>
+          <button disabled={state === "sending"} className="btn btn-primary group w-full !py-4 text-sm disabled:opacity-70">{state === "sending" ? "Sending…" : t.send} <Icon name="arrow" size={16} className="transition group-hover:translate-x-1" /></button>
           <p className="flex items-center justify-center gap-2 text-center text-[12px] text-ink/50"><Icon name="shield" size={14} className="text-green" />{t.sendHint}</p>
         </form>
+        )}
       </motion.div>
     </div>
   );

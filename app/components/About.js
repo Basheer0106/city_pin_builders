@@ -2,12 +2,14 @@
 import { motion } from "framer-motion";
 import Icon from "./Icons";
 import SectionHead from "./SectionHead";
-import { CONTACT, WA_CHAT } from "../data";
+import { WA_CHAT } from "../data";
+import { useSite } from "./SiteData";
 
 const stepIcons = ["pin", "key", "insta", "hands"];
 
 // About Us: the story on the left, a milestone timeline on the right.
 export default function About({ t }) {
+  const { contact: CONTACT } = useSite();
   return (
     <section id="about" className="relative overflow-hidden ">
       <div className="pointer-events-none absolute -left-32 top-24 h-96 w-96 rounded-full bg-blue/10 blur-3xl" />
@@ -19,7 +21,7 @@ export default function About({ t }) {
           <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="lg:sticky lg:top-28">
             {/* logo (transparent copy, public/logo-clear.png) beside the heading; on phones the paragraph drops below the pair */}
             <div className="flex flex-row items-center gap-4 sm:gap-6 lg:gap-7">
-              <img src="/logo-clear.png?v=2" alt="City Pin Builders Land & Home's" className="h-32 w-auto shrink-0 drop-shadow-[0_10px_18px_rgba(15,47,107,0.18)] sm:h-52 lg:h-60" />
+              <img src="/logo-clear.png?v=3" alt="City Pin Builders Land & Home's" className="h-32 w-auto shrink-0 drop-shadow-[0_10px_18px_rgba(15,47,107,0.18)] sm:h-52 lg:h-60" />
               <SectionHead className="min-w-0 max-sm:[&_.sec-title]:text-[1.45rem] max-sm:[&_.sec-sub]:hidden" kicker={t.aboutKicker} title={t.aboutTitle} sub={t.aboutText} />
             </div>
             <p className="mt-5 text-[14px] leading-relaxed text-ink/65 sm:hidden">{t.aboutText}</p>
