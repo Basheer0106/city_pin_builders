@@ -118,8 +118,10 @@ export function ContactCard({ t, wrap = "-mt-20 pb-24" }) {
           <Field icon="phone"><input required inputMode="numeric" className={`${input} ${err ? "!border-red-400 !ring-4 !ring-red-100" : ""}`} placeholder={t.phone} value={f.phone} onChange={set("phone")} autoComplete="tel" maxLength={14} /></Field>
           {err && <p className="-mt-2 flex items-center gap-1.5 text-[12px] font-medium text-red-600"><span className="h-1.5 w-1.5 rounded-full bg-red-500" />{err}</p>}
           <Select light icon="home" label={t.looking} value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={t.types.map((o, k) => ({ value: k, label: o }))} />
-          <textarea rows={3} className={`${input} !pl-4`} placeholder={t.message} value={f.msg} onChange={set("msg")} />
+          {f.kind === 4 && <p className="-mt-1 rounded-2xl bg-green/10 px-4 py-2.5 text-[12.5px] font-medium text-heading ring-1 ring-green/30">Selling a plot, land or house? Tell us where it is, its size and your expected price below. We will call you.</p>}
+          <textarea rows={3} className={`${input} !pl-4`} placeholder={f.kind === 4 ? "Where is the property, its size and your expected price" : t.message} value={f.msg} onChange={set("msg")} />
           <button disabled={state === "sending"} className="btn btn-primary group w-full !py-4 text-sm disabled:opacity-70">{state === "sending" ? "Sending…" : t.send} <Icon name="arrow" size={16} className="transition group-hover:translate-x-1" /></button>
+          {f.kind !== 4 && <button type="button" onClick={() => setF({ ...f, kind: 4 })} className="block w-full text-center text-[13px] font-semibold text-blue hover:underline">Want to sell your property? Tap here</button>}
           <p className="flex items-center justify-center gap-2 text-center text-[12px] text-ink/50"><Icon name="shield" size={14} className="text-green" />{t.sendHint}</p>
         </form>
         )}
