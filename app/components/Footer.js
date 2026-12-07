@@ -31,10 +31,31 @@ export default function Footer({ t, openContact, base = "" }) {
           {/* the real logo, footer version (public/logo-footer.png): same artwork with the black text turned white and the teal brightened */}
           <img src="/logo-footer.png?v=1" alt="City Pin Builders Land & Home's" className="h-44 w-auto sm:h-48" />
           <p className="mt-4 text-[13px] font-medium text-[#8ee6b0]">{t.tag}</p>
-          <div className="mt-5 flex items-center gap-6 text-white">
-            <a href={CONTACT.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="transition hover:text-[#8ee6b0]"><Icon name="insta" size={19} /></a>
-            <a href={CONTACT.youtube} target="_blank" rel="noreferrer" aria-label="YouTube" className="transition hover:text-[#8ee6b0]"><Icon name="youtube" size={22} /></a>
-            <a href={WA_CHAT} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="transition hover:text-[#8ee6b0]"><Icon name="phone" size={19} /></a>
+          {/* the platforms' own coloured icons */}
+          <div className="mt-5 flex items-center gap-3">
+            <a href={CONTACT.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="transition hover:-translate-y-0.5 hover:scale-110">
+              <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
+                <defs><radialGradient id="igg" cx="30%" cy="107%" r="140%"><stop offset="0" stopColor="#fdf497" /><stop offset="0.05" stopColor="#fdf497" /><stop offset="0.45" stopColor="#fd5949" /><stop offset="0.6" stopColor="#d6249f" /><stop offset="0.9" stopColor="#285AEB" /></radialGradient></defs>
+                <rect width="48" height="48" rx="12" fill="url(#igg)" />
+                <rect x="12" y="12" width="24" height="24" rx="7" fill="none" stroke="#fff" strokeWidth="2.6" />
+                <circle cx="24" cy="24" r="5.6" fill="none" stroke="#fff" strokeWidth="2.6" />
+                <circle cx="31.3" cy="16.7" r="1.7" fill="#fff" />
+              </svg>
+            </a>
+            <a href={CONTACT.youtube} target="_blank" rel="noreferrer" aria-label="YouTube" className="transition hover:-translate-y-0.5 hover:scale-110">
+              <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
+                <rect width="48" height="48" rx="12" fill="#fff" />
+                <rect x="6" y="11.5" width="36" height="25" rx="7.5" fill="#FF0000" />
+                <path d="M20 17.5v13l11-6.5z" fill="#fff" />
+              </svg>
+            </a>
+            <a href={WA_CHAT} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="transition hover:-translate-y-0.5 hover:scale-110">
+              <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
+                <rect width="48" height="48" rx="12" fill="#25D366" />
+                <path d="M24 9.5a14.4 14.4 0 0 0-12.4 21.7L9.5 38.5l7.5-2A14.4 14.4 0 1 0 24 9.5z" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round" />
+                <path d="M19 17.5c-.6 0-1.6.4-2 1.5-.5 1.5.1 3.6 2.2 6.2 2.2 2.7 4.8 4.2 6.8 4.6 1.2.2 2.5-.6 2.9-1.7.1-.4 0-.7-.3-.9l-2.5-1.2c-.3-.1-.6 0-.8.2l-.9 1.1c-.2.2-.5.3-.8.1-1.3-.6-3.4-2.4-4.2-3.9-.1-.3-.1-.6.1-.8l.8-.9c.2-.3.3-.6.1-.9l-1.1-2.5c-.1-.3-.4-.4-.6-.4z" fill="#fff" />
+              </svg>
+            </a>
           </div>
         </div>
 
@@ -63,8 +84,8 @@ export default function Footer({ t, openContact, base = "" }) {
               <li key={p}><a href={`tel:${p.replace(/\s/g, "")}`} className={`${link} flex items-center gap-2.5`}><Icon name="phone" size={15} fill className="shrink-0 text-[#8ee6b0]" /> {p}</a></li>
             ))}
             <li><a href={CONTACT.instagram} target="_blank" rel="noreferrer" className={`${link} flex items-center gap-2.5`}><Icon name="insta" size={15} className="shrink-0 text-[#8ee6b0]" /> @citypinbuilders</a></li>
-            <li><a href={CONTACT.youtube} target="_blank" rel="noreferrer" className={`${link} flex items-center gap-2.5`}><Icon name="youtube" size={15} className="shrink-0 text-[#8ee6b0]" /> YouTube channel</a></li>
-            <li className={`${link} flex items-start gap-2.5 hover:text-white`}><Icon name="pin" size={15} fill className="mt-0.5 shrink-0 text-white" /> {CONTACT.address}</li>
+            <li><a href={CONTACT.youtube} target="_blank" rel="noreferrer" className={`${link} flex items-center gap-2.5`}><Icon name="youtube" size={15} className="shrink-0 text-[#8ee6b0]" /> City Pin Builders</a></li>
+            <li className={`${link} flex items-start gap-2.5 hover:text-white`}><Icon name="pin" size={15} fill className="mt-0.5 shrink-0 text-[#8ee6b0]" /> {CONTACT.address}</li>
           </ul>
         </div>
 
