@@ -11,7 +11,7 @@ const matches = (row, filters) => filters.every(({ k, op, v }) => (op === "in" ?
 const pick = (row, cols) => (!cols || cols === "*" ? row : Object.fromEntries(cols.split(",").map((c) => c.trim()).filter(Boolean).map((c) => [c, row[c]])));
 const clip = (v, n) => (typeof v === "string" ? v.slice(0, n) : v);
 
-export async function POST(request) {
+async function handle(request) {
   const q = await request.json().catch(() => null);
   if (!q || !TABLES.includes(q.table)) return fail("Unknown table");
   const owner = ownerOf(request);
@@ -79,4 +79,13 @@ export async function POST(request) {
   }
 
   return fail("Unknown action");
+}
+
+export async function POST(request) {
+  try {
+    return await handle(request);
+  } catch (e) {
+    // most often: the server is not allowed to write to its data folder (see /api/health)
+    return fail(`Could not save on the server (${e.code || e.message}).`, 500);
+  }
 }

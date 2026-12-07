@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Media from "./Media";
 import Icon from "./Icons";
@@ -11,20 +11,31 @@ import { REELS } from "../data";
 // the others sit smaller and dimmed on both sides. Click a side card, use the arrows, drag, or wait.
 export default function VideoRail({ t, lang }) {
   const { contact: CONTACT } = useSite();
-  // Reels come straight from the business's Instagram account (see app/api/instagram/route.js).
-  // Until that is connected, or if Instagram cannot be reached, the built-in reels are shown.
+  // Shorts come straight from the business's YouTube channel (see app/api/youtube/route.js).
+  // If YouTube cannot be reached, the built-in reels are shown instead.
   const [fromInstagram, setFromInstagram] = useState(null);
+  const first = useRef(true);
+  const [active, setActive] = useState(0);
   useEffect(() => {
     let off = false;
-    fetch("/api/instagram").then((r) => (r.ok ? r.json() : null)).then((d) => { if (!off && d?.reels?.length) setFromInstagram(d.reels); }).catch(() => {});
-    return () => { off = true; };
+    const load = () => fetch("/api/youtube").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (off || !d?.reels?.length) return;
+      // start on the newest Short the first time; later refreshes keep the current one playing
+      setFromInstagram((old) => (old && old.map((x) => x.id).join() === d.reels.map((x) => x.id).join() ? old : d.reels));
+      if (first.current) { first.current = false; setActive(0); }
+    }).catch(() => {});
+    load();
+    const id = setInterval(load, 5 * 60 * 1000); // pick up newly uploaded Shorts while the page stays open
+    const vis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { off = true; clearInterval(id); document.removeEventListener("visibilitychange", vis); };
   }, []);
   const codeOf = (u) => (u || "").match(new RegExp("instagram\\.com/(?:[^/?#]+/)?(?:reels?|p|tv)/([^/?#]+)"))?.[1];
-  const reels = (fromInstagram || REELS).filter((l) => codeOf(l.post));
+  const reels = (fromInstagram || REELS).filter((l) => l.yt || codeOf(l.post));
   const n = reels.length;
-  const [active, setActive] = useState(Math.min(2, n - 1));
   useEffect(() => { setActive((a) => Math.min(a, Math.max(0, n - 1))); }, [n]);
   const [playing, setPlaying] = useState(false);
+  const iframes = useRef({});
   const [hover, setHover] = useState(false);
   const [narrow, setNarrow] = useState(false);
 
@@ -38,12 +49,26 @@ export default function VideoRail({ t, lang }) {
 
   const go = (i) => { setPlaying(false); setActive(((i % n) + n) % n); };
 
+  // a Short that has finished moves the row on to the next one (YouTube tells us through its player messages)
+  useEffect(() => {
+    if (n < 2) return;
+    const on = (e) => {
+      if (e.origin !== "https://www.youtube.com" || typeof e.data !== "string") return;
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      if (e.source !== iframes.current.live?.contentWindow) return;
+      const ended = (d.event === "onStateChange" && d.info === 0) || (d.event === "infoDelivery" && (d.info?.playerState === 0 || (d.info?.duration > 1 && d.info?.currentTime >= d.info.duration - 0.35)));
+      if (ended) setActive((a) => (a + 1) % n);
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, [n]);
+
   // gentle auto-advance until someone hovers or presses play
   useEffect(() => {
-    if (playing || hover || n < 2) return;
+    if (playing || hover || n < 2 || reels[active]?.yt) return;
     const id = setInterval(() => setActive((a) => (a + 1) % n), 4500);
     return () => clearInterval(id);
-  }, [playing, hover, n]);
+  }, [playing, hover, n, active, reels]);
 
   // coverflow geometry: centre card is full size, each step outwards is smaller and tucked right against its neighbour
   const w = narrow ? 215 : 300;
@@ -60,14 +85,14 @@ export default function VideoRail({ t, lang }) {
 
   if (n === 0) return null;
   return (
-    <section id="videos" className="py-10">
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#071a3d] via-[#0a2556] to-[#0c3a52] pb-12 pt-12">
+    <section id="videos" className="py-4">
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#071a3d] via-[#0a2556] to-[#0c3a52] pb-8 pt-8">
         <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-blue/30 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-green/25 blur-3xl" />
 
         <div className="relative flex flex-wrap items-end justify-between gap-4 px-6 sm:px-12">
           <SectionHead dark title={t.videos} sub={t.videosSub} line />
-          <a href={CONTACT.instagram} target="_blank" rel="noreferrer" className="btn btn-outline-dark !py-2.5">{t.viewChannel} →</a>
+          <a href={CONTACT.youtube || CONTACT.instagram} target="_blank" rel="noreferrer" className="btn btn-outline-dark !py-2.5">{t.viewChannel} →</a>
 
         </div>
 
@@ -104,7 +129,18 @@ export default function VideoRail({ t, lang }) {
                     onKeyDown={(e) => e.key === "Enter" && (centre ? setPlaying(true) : go(i))}
                     className={`group relative h-full w-full cursor-pointer overflow-hidden rounded-[1.6rem] bg-black ring-1 transition-shadow duration-500 ${centre ? "shadow-[0_30px_70px_rgba(0,0,0,0.55)] ring-white/40" : "ring-white/10"}`}
                   >
-                    {centre && playing && code ? (
+                    {centre && r.yt ? (
+                      // a YouTube Short: starts by itself (muted), and the row moves on when it ends
+                      <iframe key={r.yt} ref={(el) => { if (el) iframes.current.live = el; }}
+                        src={`https://www.youtube.com/embed/${r.yt}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== "undefined" ? window.location.origin : ""}`}
+                        onLoad={(e) => {
+                          // ask the player to report its state; repeat a few times in case it was not ready yet
+                          const w = e.currentTarget.contentWindow; let k = 0;
+                          const ping = () => { w?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube.com"); w?.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), "https://www.youtube.com"); };
+                          ping(); const t = setInterval(() => { ping(); if (++k > 8) clearInterval(t); }, 700);
+                        }}
+                        title={r.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 h-full w-full border-0 bg-black" />
+                    ) : centre && playing && code ? (
                       <iframe src={`https://www.instagram.com/p/${code}/embed`} title={r.title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="absolute inset-0 h-full w-full border-0 bg-white" />
                     ) : (
                       <>

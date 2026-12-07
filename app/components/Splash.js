@@ -12,13 +12,26 @@ const SKIP_AFTER = 1200;
 export default function Splash() {
   const [show, setShow] = useState(true);
   const start = useRef(0); // set when it appears (Date.now() cannot be read while the page is prerendered)
+  // "video": the animated logo (transparent WebM). "still": the simple logo reveal, used where transparent video is not supported (Safari) or fails.
+  const [mode, setMode] = useState("video");
+  const vid = useRef(null);
 
   useEffect(() => {
     start.current = Date.now();
     document.body.style.overflow = "hidden";
-    const timer = setTimeout(() => setShow(false), DURATION);
-    return () => { clearTimeout(timer); document.body.style.overflow = ""; };
+    const ua = navigator.userAgent;
+    const safari = /safari/i.test(ua) && !/chrome|chromium|crios|android|edg|fxios/i.test(ua);
+    const ok = !safari && document.createElement("video").canPlayType('video/webm; codecs="vp9"');
+    if (!ok) setMode("still");
+    else if (vid.current) { vid.current.playbackRate = 1.4; vid.current.play?.().catch(() => setMode("still")); }
+    return () => { document.body.style.overflow = ""; };
   }, []);
+
+  // the still version lifts away after a few seconds; the video version lifts when it finishes (with a safety limit)
+  useEffect(() => {
+    const timer = setTimeout(() => setShow(false), mode === "still" ? DURATION : 12000);
+    return () => clearTimeout(timer);
+  }, [mode]);
 
   // give scrolling back once it has gone
   useEffect(() => {
@@ -47,7 +60,14 @@ export default function Splash() {
 
           <div className="relative flex w-full flex-col items-center px-4 text-center sm:px-6">
             {/* the real logo (transparent copy), revealed from the bottom up with soft rings spreading behind it */}
-            <div className="relative flex items-center justify-center">
+            {mode === "video" && (
+              <video ref={vid} src="/media/splash-logo.webm" muted playsInline autoPlay preload="auto"
+                onLoadedMetadata={(e) => { e.currentTarget.playbackRate = 1.4; }}
+                onEnded={() => setTimeout(() => setShow(false), 600)}
+                onError={() => setMode("still")}
+                className="relative h-[min(62vh,480px)] w-auto max-w-[92vw] object-contain" />
+            )}
+            <div className={`relative items-center justify-center ${mode === "video" ? "hidden" : "flex"}`}>
               {[0, 1, 2].map((i) => (
                 <motion.span key={i} className="absolute aspect-square w-[min(62vw,330px)] rounded-full border-2 border-blue/25"
                   initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1.1 + i * 0.3, opacity: [0, 0.6, 0] }}
@@ -61,12 +81,12 @@ export default function Splash() {
                 className="relative h-[min(44vh,330px)] w-auto drop-shadow-[0_18px_30px_rgba(15,47,107,0.18)] [@media(max-height:520px)]:h-[52vh]" />
             </div>
 
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3, duration: 0.6 }} className="mt-5 max-w-[18rem] text-[10.5px] font-bold uppercase tracking-[0.18em] text-green sm:mt-6 sm:max-w-none sm:text-[13px] sm:tracking-[0.3em] [@media(max-height:520px)]:mt-2">Dream. Invest. Live Better.</motion.div>
+            {mode === "still" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3, duration: 0.6 }} className="mt-5 max-w-[18rem] text-[10.5px] font-bold uppercase tracking-[0.18em] text-green sm:mt-6 sm:max-w-none sm:text-[13px] sm:tracking-[0.3em] [@media(max-height:520px)]:mt-2">Dream. Invest. Live Better.</motion.div>}
 
             {/* loading line */}
-            <div className="mt-7 h-1 w-40 overflow-hidden rounded-full bg-slate-200 sm:mt-9 sm:w-52 [@media(max-height:520px)]:mt-4">
+            {mode === "still" && <div className="mt-7 h-1 w-40 overflow-hidden rounded-full bg-slate-200 sm:mt-9 sm:w-52 [@media(max-height:520px)]:mt-4">
               <motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ delay: 0.2, duration: 2.8, ease: "easeInOut" }} className="h-full rounded-full bg-gradient-to-r from-blue to-green" />
-            </div>
+            </div>}
           </div>
         </motion.div>
       )}

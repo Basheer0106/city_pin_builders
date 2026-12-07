@@ -27,9 +27,10 @@ function EmbedModal({ reel, title, onClose }) {
 const fade = (d = 0) => ({ initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: d, ease: [0.2, 0.8, 0.2, 1] } });
 
 // A tile in the media row: photo / looping muted video, with a caption chip.
-function Tile({ className = "", caption, scene, src, video, live }) {
+function Tile({ className = "", caption, scene, src, video, live, onOpen }) {
   return (
-    <motion.div whileHover={{ y: -6 }} className={`group relative overflow-hidden rounded-3xl bg-slate-100 shadow-[0_16px_44px_rgba(15,47,107,0.16)] ring-1 ring-slate-200/70 ${className}`}>
+    <motion.div whileHover={{ y: -6 }} onClick={onOpen} onKeyDown={(e) => onOpen && e.key === "Enter" && onOpen()} role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined} aria-label={onOpen ? `${caption}: tap for details` : undefined}
+      className={`group relative overflow-hidden rounded-3xl bg-slate-100 shadow-[0_16px_44px_rgba(15,47,107,0.16)] ring-1 ring-slate-200/70 ${onOpen ? "cursor-pointer" : ""} ${className}`}>
       <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105"><Media scene={scene} src={src} video={video} className="h-full w-full" /></div>
       <div className="absolute inset-0 bg-gradient-to-t from-[#0a2556]/70 via-transparent to-transparent" />
       <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-bold text-heading shadow-md">
@@ -107,7 +108,7 @@ function TalkTile({ t, className = "" }) {
 export default function Hero({ t, filters, setFilters }) {
   const { contact: CONTACT } = useSite();
   return (
-    <section id="top" className="relative pb-10">
+    <section id="top" className="relative pb-4">
       {/* photo background: the owner on the marked plots. Headline sits on the open right-hand side. */}
       <div className="relative overflow-hidden bg-[#0a2556] lg:min-h-[660px] lg:bg-gradient-to-br lg:from-[#eaf1ff] lg:to-[#eaf7ef] lg:pt-32">
         <div className="pointer-events-none absolute inset-0">
@@ -152,18 +153,71 @@ export default function Hero({ t, filters, setFilters }) {
 
 // The photo and video grid (land photo | construction video | team speaking | more photos).
 // It sits on the home page just below "Currently Selling".
+// What a tapped tile shows: a card with the full photo or video, its details and an Enquire button.
+function TileCard({ tile, onClose }) {
+  const [vid, setVid] = useState(true);
+  useEffect(() => {
+    const k = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; };
+  }, [onClose]);
+  if (typeof document === "undefined") return null;
+  const enquire = () => {
+    window.dispatchEvent(new CustomEvent("cp-enquire", { detail: { msg: `I am interested in: ${tile.caption}. Please share details.`, title: tile.caption, kind: 0 } }));
+    onClose();
+    setTimeout(() => document.getElementById("enquiry")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  };
+  return createPortal(
+    <div onClick={onClose} className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#0a2556]/80 p-4 backdrop-blur-sm" role="dialog" aria-label={tile.caption}>
+      <div onClick={(e) => e.stopPropagation()} className="relative my-auto w-[min(94vw,460px)] overflow-hidden rounded-3xl bg-white shadow-[0_30px_90px_rgba(0,0,0,0.5)]">
+        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-lg text-white">×</button>
+        <div className="flex max-h-[62vh] min-h-[220px] items-center justify-center bg-black">
+          {tile.video && vid ? (
+            <video src={tile.video} poster={tile.src || undefined} controls autoPlay muted loop playsInline onError={() => setVid(false)} className="max-h-[62vh] w-full object-contain" />
+          ) : tile.src ? (
+            <img src={tile.src} alt={tile.caption} className="max-h-[62vh] w-full object-contain" />
+          ) : (
+            <div className="p-10 text-white/60">{tile.caption}</div>
+          )}
+        </div>
+        <div className="p-5 sm:p-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-green/12 px-3 py-1 text-[11px] font-bold text-green"><span className="h-1.5 w-1.5 rounded-full bg-green" />City Pin Builders</span>
+          <h3 className="mt-3 text-2xl font-extrabold leading-tight text-heading">{tile.caption}</h3>
+          <p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink/70">{tile.detail}</p>
+          <button type="button" onClick={enquire} className="btn btn-green mt-5 w-full !py-3.5 text-sm">Enquire now <Icon name="arrow" size={16} /></button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export function HeroMedia({ t }) {
+  const { contact: C } = useSite();
+  const [open, setOpen] = useState(null);
+  // a tile the owner changed in the admin panel: their own video and/or photo and caption; otherwise the original
+  const mine = (i, base) => {
+    const c = C.tiles?.[i];
+    const custom = !!(c && (c.video || c.image));
+    return { caption: c?.caption || base.caption, src: custom ? c.image : base.src, video: custom ? c.video : base.video, detail: c?.detail || base.detail };
+  };
+  const a = mine(0, { caption: t.tiles[0], detail: "Plots that are ready to buy, with clear documents and road access. Tap Enquire and we will call you with the details.", src: "/media/hero/land.jpg", video: "/media/hero/plots.mp4" });
+  const b = mine(1, { caption: t.tiles[1], detail: "See the kind of homes that can be built on your plot. Tap Enquire to talk to us about plans and prices.", src: undefined, video: "/media/hero/future.mp4" });
+  const c3 = mine(2, { caption: t.tiles[3], detail: "Our new approved layout with roads and marked plots. Tap Enquire for plot sizes and prices.", src: "/media/hero/layout.jpg", video: "/media/hero/layout.mp4" });
+  const d = mine(3, { caption: t.tiles[4], detail: "Agricultural land with water and road access. Tap Enquire for size, price and a site visit.", src: "/media/hero/farm.jpg", video: "/media/hero/farm.mp4" });
   return (
-    <section className="relative pb-10 pt-4">
+    <section className="relative pb-6 pt-2">
       <div className="mx-auto max-w-[1300px] px-5 sm:px-8">
         <motion.div {...fade(0.2)} className="grid grid-cols-2 gap-3 sm:gap-4 lg:h-[520px] lg:grid-cols-4 lg:grid-rows-2">
-          <Tile className="col-span-2 h-60 lg:col-span-1 lg:h-auto lg:row-span-2" caption={t.tiles[0]} scene="survey" src="/media/hero/land.jpg" video="/media/hero/plots.mp4" />
-          <Tile className="col-span-2 h-60 lg:h-auto lg:col-span-2" caption={t.tiles[1]} scene="build" video="/media/hero/future.mp4" />
+          <Tile className="col-span-2 h-60 lg:col-span-1 lg:h-auto lg:row-span-2" caption={a.caption} scene="survey" src={a.src} video={a.video} onOpen={() => setOpen(a)} />
+          <Tile className="col-span-2 h-60 lg:h-auto lg:col-span-2" caption={b.caption} scene="build" src={b.src} video={b.video} onOpen={() => setOpen(b)} />
           <TalkTile t={t} className="col-span-2 h-80 lg:col-span-1 lg:h-auto lg:row-span-2" />
-          <Tile className="h-44 sm:h-56 lg:h-auto" caption={t.tiles[3]} scene="survey" src="/media/hero/layout.jpg" video="/media/hero/layout.mp4" />
-          <Tile className="h-44 sm:h-56 lg:h-auto" caption={t.tiles[4]} scene="land" src="/media/hero/farm.jpg" video="/media/hero/farm.mp4" />
+          <Tile className="h-44 sm:h-56 lg:h-auto" caption={c3.caption} scene="survey" src={c3.src} video={c3.video} onOpen={() => setOpen(c3)} />
+          <Tile className="h-44 sm:h-56 lg:h-auto" caption={d.caption} scene="land" src={d.src} video={d.video} onOpen={() => setOpen(d)} />
         </motion.div>
       </div>
+      {open && <TileCard tile={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }

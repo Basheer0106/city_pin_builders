@@ -32,7 +32,7 @@ export default function Featured({ t, lang, filters }) {
   const onScroll = (e) => setPage(Math.round(e.currentTarget.scrollLeft / step()));
 
   return (
-    <section id="properties" className="mx-auto max-w-[1300px] px-5 pb-16 pt-4 sm:px-8">
+    <section id="properties" className="mx-auto max-w-[1300px] px-5 pb-8 pt-2 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHead title={t.featured} sub={t.featuredSub} line />
         <a href={CONTACT.instagram} target="_blank" rel="noreferrer" className="btn btn-outline">{t.viewAll} →</a>
@@ -52,10 +52,10 @@ export default function Featured({ t, lang, filters }) {
               viewport={{ once: true }}
               transition={{ delay: (i % 4) * 0.08, duration: 0.6 }}
               whileHover={{ y: -8 }}
-              className="group relative aspect-[0.82] w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl shadow-[0_10px_30px_rgba(15,47,107,0.28)] ring-1 ring-green/40 sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)]"
+              className="group relative aspect-[9/16] w-[62%] shrink-0 snap-start overflow-hidden rounded-2xl shadow-[0_10px_30px_rgba(15,47,107,0.28)] ring-1 ring-green/40 sm:w-[calc(33.333%-14px)] lg:w-[calc(25%-15px)]"
             >
-              <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-110">
-                <Media scene={l.scene} src={l.image || `/media/listings/${l.id}.jpg`} className="h-full w-full" />
+              <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
+                <Media scene={l.scene} src={l.image || `/media/listings/${l.id}.jpg`} position="center top" still className="h-full w-full" />
               </div>
               <div className="absolute inset-0 bg-gradient-to-t from-navy/95 via-navy/25 to-transparent" />
               <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-[#1d5bd6]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-[0_0_14px_rgba(31,160,90,0.5)]"><Icon name="home" size={10} />{l.sold ? "Sold" : l.status === "rent" ? t.forRent : t.forSale}</span>

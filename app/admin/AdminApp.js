@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PHOTO_BUCKET, SITE_URL, imgSrc, supabase, supabaseConfigured } from "../lib/supabase";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -95,7 +95,7 @@ const RESOURCES = {
     defaults: { title: "", area: "", approval: "", price: "", detail: "", image_url: "", sold: false, published: true },
     fields: [
       { key: "title", label: "Layout name", type: "text", required: true, hint: "Example: Green Garden" },
-      { key: "image_url", label: "Layout plan image", type: "image", hint: "Upload the plan or a photo of the brochure. Visitors can tap it to see it full size." },
+      { key: "image_url", label: "Layout plan image", type: "image", aspect: 4 / 3, hint: "Use a wide (landscape) picture in the size shown above. After choosing it you can crop it to the frame shown on the website. Visitors can tap it to see it full size." },
       { key: "area", label: "Location", type: "location", hint: "Example: Krishnagiri" },
       { key: "approval", label: "Approval (optional)", type: "text", hint: "Example: DTCP Approved, No. 134/2024" },
       { key: "price", label: "Price (as shown)", type: "text", hint: "Example: From ₹1,800 / sq ft, or leave empty" },
@@ -328,9 +328,108 @@ function LocationPicker({ value, onChange, locations }) {
   );
 }
 
+// Crop tool, like a photo editor: the whole picture is shown dimmed, with a bright crop box (the exact shape used on the website).
+// Drag inside the box to move it; drag a corner or an edge handle to make it bigger or smaller. Only the boxed part is uploaded.
+function CropModal({ file, aspect, onDone, onCancel }) {
+  const [img, setImg] = useState(null);
+  const [box, setBox] = useState({ x: 0, y: 0, w: 0 }); // crop box in stage pixels (height = w / aspect)
+  const drag = useRef(null);
+  const stage = useRef(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => setImg(im);
+    im.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const MAXW = 540, MAXH = 380, MINW = 60;
+  const fit = img ? Math.min(MAXW / img.naturalWidth, MAXH / img.naturalHeight, 1.5) : 1;
+  const dw = img ? Math.round(img.naturalWidth * fit) : MAXW, dh = img ? Math.round(img.naturalHeight * fit) : 200;
+  useEffect(() => {
+    if (!img) return;
+    const w = Math.min(dw, dh * aspect) * 0.8;
+    setBox({ x: (dw - w) / 2, y: (dh - w / aspect) / 2, w });
+  }, [img]); // eslint-disable-line react-hooks/exhaustive-deps
+  const h = box.w / aspect;
+  const pt = (e) => { const r = stage.current.getBoundingClientRect(); return { x: (e.clientX - r.left) * (dw / r.width), y: (e.clientY - r.top) * (dh / r.height) }; };
+  const start = (e, mode) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = { mode, p: pt(e), box: { ...box } }; };
+  const move = (e) => {
+    const d = drag.current; if (!d) return;
+    const p = pt(e), b = d.box, bh = b.w / aspect;
+    if (d.mode === "move") {
+      setBox({ ...b, x: Math.min(dw - b.w, Math.max(0, b.x + p.x - d.p.x)), y: Math.min(dh - bh, Math.max(0, b.y + p.y - d.p.y)) });
+      return;
+    }
+    const m = d.mode;
+    const sx = m.includes("r") ? 1 : m.includes("l") ? -1 : 0, sy = m.includes("b") ? 1 : m.includes("t") ? -1 : 0;
+    // the opposite corner / edge stays put
+    const ax = sx > 0 ? b.x : sx < 0 ? b.x + b.w : b.x + b.w / 2;
+    const ay = sy > 0 ? b.y : sy < 0 ? b.y + bh : b.y + bh / 2;
+    let w;
+    if (sx && sy) w = Math.max(Math.abs(p.x - ax), Math.abs(p.y - ay) * aspect);
+    else if (sx) w = Math.abs(p.x - ax);
+    else w = Math.abs(p.y - ay) * aspect;
+    // the most room the box can grow into without leaving the picture
+    let room = Infinity;
+    if (sx) room = Math.min(room, sx > 0 ? dw - ax : ax); else room = Math.min(room, 2 * Math.min(ax, dw - ax));
+    if (sy) room = Math.min(room, (sy > 0 ? dh - ay : ay) * aspect); else room = Math.min(room, 2 * Math.min(ay, dh - ay) * aspect);
+    w = Math.min(w, room); w = Math.max(w, Math.min(MINW, room));
+    const nh = w / aspect;
+    setBox({ x: sx > 0 ? ax : sx < 0 ? ax - w : ax - w / 2, y: sy > 0 ? ay : sy < 0 ? ay - nh : ay - nh / 2, w });
+  };
+  const end = () => { drag.current = null; };
+  const done = () => {
+    const k = img.naturalWidth / dw;
+    const sw = box.w * k, sh = h * k;
+    const ow = Math.min(1600, Math.round(sw)), oh = Math.round(ow / aspect);
+    const c = document.createElement("canvas"); c.width = ow; c.height = oh;
+    c.getContext("2d").drawImage(img, box.x * k, box.y * k, sw, sh, 0, 0, ow, oh);
+    c.toBlob((bl) => onDone(new File([bl], "crop.jpg", { type: "image/jpeg" })), "image/jpeg", 0.92);
+  };
+  const cur = { tl: "nwse-resize", br: "nwse-resize", tr: "nesw-resize", bl: "nesw-resize", t: "ns-resize", b: "ns-resize", l: "ew-resize", r: "ew-resize" };
+  const corner = (m, st) => <span key={m} onPointerDown={(e) => start(e, m)} onPointerMove={move} onPointerUp={end} className="absolute z-10 touch-none" style={{ width: 28, height: 28, cursor: cur[m], ...st }}><span className="absolute h-[18px] w-[18px]" style={{ [m.includes("t") ? "top" : "bottom"]: 6, [m.includes("l") ? "left" : "right"]: 6, borderStyle: "solid", borderColor: "#fff", borderWidth: 0, [m.includes("t") ? "borderTopWidth" : "borderBottomWidth"]: 4, [m.includes("l") ? "borderLeftWidth" : "borderRightWidth"]: 4 }} /></span>;
+  const edge = (m, st, bar) => <span key={m} onPointerDown={(e) => start(e, m)} onPointerMove={move} onPointerUp={end} className="absolute z-10 flex touch-none items-center justify-center" style={{ cursor: cur[m], ...st }}><span className="rounded-full bg-white shadow" style={bar} /></span>;
+  return (
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-[620px] rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="text-[15px] font-bold text-ink">Crop the picture</div>
+        <p className="mt-1 text-xs text-slate-500">Drag inside the box to move it. Drag its corners or edges to make it bigger or smaller. The box has the same shape as the website, so what is inside is what visitors will see.</p>
+        <div className="mt-3 flex justify-center overflow-hidden rounded-lg bg-neutral-900 p-5">
+          <div ref={stage} className="relative select-none" style={{ width: dw, height: dh, maxWidth: "100%" }}>
+            {img ? <img src={img.src} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" /> : <div className="p-10 text-center text-sm text-white/60">Loading…</div>}
+            {img && (
+              <div onPointerDown={(e) => start(e, "move")} onPointerMove={move} onPointerUp={end} className="absolute cursor-move touch-none" style={{ left: `${(box.x / dw) * 100}%`, top: `${(box.y / dh) * 100}%`, width: `${(box.w / dw) * 100}%`, height: `${(h / dh) * 100}%`, boxShadow: "0 0 0 9999px rgba(0,0,0,0.6)", outline: "1px solid rgba(255,255,255,0.9)" }}>
+                <span className="pointer-events-none absolute inset-0" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.4) 1px,transparent 1px)", backgroundSize: "33.333% 33.333%" }} />
+                {corner("tl", { left: -8, top: -8 })}{corner("tr", { right: -8, top: -8 })}{corner("bl", { left: -8, bottom: -8 })}{corner("br", { right: -8, bottom: -8 })}
+                {edge("t", { left: "50%", top: -10, width: 44, height: 20, transform: "translateX(-50%)" }, { width: 28, height: 4 })}
+                {edge("b", { left: "50%", bottom: -10, width: 44, height: 20, transform: "translateX(-50%)" }, { width: 28, height: 4 })}
+                {edge("l", { top: "50%", left: -10, height: 44, width: 20, transform: "translateY(-50%)" }, { width: 4, height: 28 })}
+                {edge("r", { top: "50%", right: -10, height: 44, width: 20, transform: "translateY(-50%)" }, { width: 4, height: 28 })}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="mt-5 flex items-center justify-between gap-2">
+          <span className="text-xs text-slate-500">{img ? `${Math.round((box.w / dw) * img.naturalWidth)} × ${Math.round((h / dh) * img.naturalHeight)} px` : ""}</span>
+          <div className="flex gap-2">
+            <button type="button" className={btnGhost} onClick={onCancel}>Cancel</button>
+            <button type="button" className={btnPrimary} disabled={!img} onClick={done}>Apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Field({ f, value, onChange, locations }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [cropFile, setCropFile] = useState(null);
+  const send = async (file) => {
+    setBusy(true); setErr("");
+    try { onChange(await uploadPhoto(file)); } catch (x) { setErr(x.message || "Upload failed"); }
+    setBusy(false);
+  };
 
   if (f.type === "check") {
     return (
@@ -352,7 +451,7 @@ function Field({ f, value, onChange, locations }) {
       {f.type === "location" && <LocationPicker value={value ?? ""} onChange={onChange} locations={locations} />}
       {f.type === "image" && (
         <div className="flex items-center gap-4">
-          <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+          <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400" style={f.aspect ? { height: Math.round(96 / f.aspect) } : undefined}>
             {value ? <img src={imgSrc(value)} alt="" className="h-full w-full object-cover" /> : <Ic n="image" s={26} />}
           </div>
           <div className="min-w-0 flex-1">
@@ -361,16 +460,21 @@ function Field({ f, value, onChange, locations }) {
               <input type="file" accept="image/*" disabled={busy} className="hidden"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
+                  e.target.value = "";
                   if (!file) return;
-                  setBusy(true); setErr("");
-                  try { onChange(await uploadPhoto(file)); } catch (x) { setErr(x.message || "Upload failed"); }
-                  setBusy(false);
+                  if (f.aspect) setCropFile(file); else send(file);
                 }} />
             </label>
+            {f.aspect && !busy && (
+              <p className="mt-2 rounded-lg bg-blue/10 px-2.5 py-1.5 text-xs font-semibold text-blue">
+                Best image size: {1600} × {Math.round(1600 / f.aspect)} px (wide, 4:3 shape). Not smaller than {800} × {Math.round(800 / f.aspect)} px.
+              </p>
+            )}
             {busy && <p className="mt-1.5 text-xs text-slate-500">Uploading…</p>}
             {err && <p className="mt-1.5 text-xs text-red-600">{err}</p>}
             {value && !busy && <button type="button" className="ml-3 text-[13px] font-medium text-red-600 hover:underline" onClick={() => onChange("")}>Remove</button>}
           </div>
+          {cropFile && <CropModal file={cropFile} aspect={f.aspect} onCancel={() => setCropFile(null)} onDone={(b) => { setCropFile(null); send(b); }} />}
         </div>
       )}
       {f.hint && <p className="mt-1.5 text-xs text-slate-500">{f.hint}</p>}
@@ -687,7 +791,10 @@ function HomeVideo({ notify }) {
 
   if (!vals) return <p className="text-slate-500">Loading…</p>;
   return (
-    <div className="grid max-w-5xl gap-5 lg:grid-cols-2">
+    <div className="max-w-5xl space-y-8">
+    <div>
+      <h2 className="mb-3 text-[15px] font-bold text-navy">Video tile on the right: “Watch: who we are”</h2>
+    <div className="grid gap-5 lg:grid-cols-2">
       <section className={`${panel} self-start`}>
         <div className="border-b border-slate-100 px-6 py-4">
           <h3 className="text-[15px] font-semibold text-ink">Recorded video</h3>
@@ -726,6 +833,135 @@ function HomeVideo({ notify }) {
         </div>
       </form>
     </div>
+    </div>
+    <HomeTiles notify={notify} />
+    </div>
+  );
+}
+
+// one picker for a tile: the owner chooses a photo OR a video, and the right kind is detected
+function TileMedia({ video, image, onPick, onClear }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const cur = video || image;
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex h-24 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+        {video ? <video src={imgSrc(video)} muted autoPlay loop playsInline className="h-full w-full object-cover" /> : image ? <img src={imgSrc(image)} alt="" className="h-full w-full object-cover" /> : <Ic n="image" s={28} />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <label className={`${btnGhost} cursor-pointer`}>
+          {cur ? "Change photo or video" : "Upload photo or video"}
+          <input type="file" accept="image/*,video/*" disabled={busy} className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setBusy(true); setErr("");
+              try { await onPick(await uploadAny(file), (file.type || "").startsWith("video/")); } catch (x) { setErr(x.message || "Upload failed"); }
+              setBusy(false);
+            }} />
+        </label>
+        {busy && <p className="mt-1.5 text-xs text-slate-500">Uploading… a video can take a minute.</p>}
+        {err && <p className="mt-1.5 text-xs text-red-600">{err}</p>}
+        {cur && !busy && <button type="button" className="ml-3 text-[13px] font-medium text-red-600 hover:underline" onClick={onClear}>Remove</button>}
+        {!cur && !busy && <p className="mt-1.5 text-xs text-slate-500">Showing the original picture.</p>}
+        {video && !busy && <p className="mt-1.5 text-xs text-green">Video: plays by itself on the website.</p>}
+      </div>
+    </div>
+  );
+}
+
+// the four photo / video tiles in the home page grid (the "Watch: who we are" tile is managed above)
+const GRID_TILES = [
+  [1, "Ready plots", "Tall tile on the left"],
+  [2, "Future homes on your plot", "Wide tile at the top"],
+  [3, "Our new layout", "Small tile, bottom row"],
+  [4, "Farm land", "Small tile, bottom row"],
+];
+
+function HomeTiles({ notify }) {
+  const [vals, setVals] = useState(null);
+  const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
+  const KEYS = GRID_TILES.flatMap(([n]) => [`tile${n}_video`, `tile${n}_image`, `tile${n}_caption`, `tile${n}_detail`]);
+
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await supabase.from("site_settings").select("key,value").in("key", KEYS);
+      if (error) { setErr(error.message); setVals({}); return; }
+      setVals(Object.fromEntries((data || []).map((x) => [x.key, x.value])));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const put = async (k, v) => {
+    const { error } = await supabase.from("site_settings").upsert({ key: k, value: v }, { onConflict: "key" });
+    if (error) { setErr(error.message); return false; }
+    setErr(""); return true;
+  };
+  // choosing a video replaces any photo and the other way round; Remove goes back to the original picture
+  const pick = (n) => async (url, isVideo) => {
+    const next = { [`tile${n}_video`]: isVideo ? url : "", [`tile${n}_image`]: isVideo ? "" : url };
+    setVals((p) => ({ ...p, ...next }));
+    const a = await put(`tile${n}_video`, next[`tile${n}_video`]);
+    const b = await put(`tile${n}_image`, next[`tile${n}_image`]);
+    if (a && b) notify("Saved. It is now on the website.");
+  };
+  const clear = (n) => async () => {
+    setVals((p) => ({ ...p, [`tile${n}_video`]: "", [`tile${n}_image`]: "" }));
+    const a = await put(`tile${n}_video`, ""); const b = await put(`tile${n}_image`, "");
+    if (a && b) notify("Back to the original picture.");
+  };
+  const saveOne = async (n) => {
+    const a = await put(`tile${n}_caption`, (vals[`tile${n}_caption`] || "").trim());
+    const b = await put(`tile${n}_detail`, (vals[`tile${n}_detail`] || "").trim());
+    if (a && b) notify("Saved.");
+  };
+  const saveCaptions = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    let ok = true;
+    for (const [n] of GRID_TILES) {
+      ok = (await put(`tile${n}_caption`, (vals[`tile${n}_caption`] || "").trim())) && ok;
+      ok = (await put(`tile${n}_detail`, (vals[`tile${n}_detail`] || "").trim())) && ok;
+    }
+    setSaving(false);
+    if (ok) notify("Titles saved. The website shows them within a minute.");
+  };
+
+  if (!vals) return <p className="text-slate-500">Loading…</p>;
+  return (
+    <form onSubmit={saveCaptions}>
+      <h2 className="mb-1 text-[15px] font-bold text-navy">Photo and video tiles</h2>
+      <p className="mb-3 text-[13px] text-slate-500">Change the picture and the title of any tile. Upload a photo or a video: a video plays by itself on the website (muted, looping). Titles and details save when you click away from the box. Remove the upload to go back to the original picture.</p>
+      <div className="grid gap-5 sm:grid-cols-2">
+        {GRID_TILES.map(([n, name, where]) => (
+          <section key={n} className={`${panel} self-start`}>
+            <div className="border-b border-slate-100 px-5 py-3.5">
+              <h3 className="text-[14.5px] font-semibold text-ink">{name}</h3>
+              <p className="text-xs text-slate-500">{where}</p>
+            </div>
+            <div className="space-y-4 px-5 py-4">
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Photo or video</label>
+                <TileMedia video={vals[`tile${n}_video`] ?? ""} image={vals[`tile${n}_image`] ?? ""} onPick={pick(n)} onClear={clear(n)} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Title on the tile</label>
+                <input className={input} value={vals[`tile${n}_caption`] ?? ""} onChange={(e) => setVals({ ...vals, [`tile${n}_caption`]: e.target.value })} onBlur={() => saveOne(n)} placeholder={name} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Details shown when a visitor taps the tile</label>
+                <textarea rows={3} className={input} value={vals[`tile${n}_detail`] ?? ""} onChange={(e) => setVals({ ...vals, [`tile${n}_detail`]: e.target.value })} onBlur={() => saveOne(n)} placeholder="Size, price, location, approval... Leave empty for the standard text." />
+              </div>
+            </div>
+          </section>
+        ))}
+      </div>
+      {err && <div className="mt-4"><Notice>{err}</Notice></div>}
+      <button className={`${btnPrimary} mt-5`} disabled={saving}>{saving ? "Saving…" : "Save all titles"}</button>
+    </form>
   );
 }
 
@@ -973,7 +1209,7 @@ const TABS = [
   ["overview", "Dashboard", "home", "Dashboard", "How your website is doing today."],
   ["properties", "Properties", "building", "Properties", "Plots, land and houses shown on the website."],
   ["layouts", "Currently selling", "pin", "Currently selling", "Layouts shown under the top banner of your website."],
-  ["homevideo", "Home video", "play", "Home video", "The video tile next to the photos under the top banner."],
+  ["homevideo", "Home gallery", "play", "Home gallery", "The photo and video tiles shown on the home page."],
   ["enquiries", "Enquiries", "mail", "Enquiries", "People who sent the website form."],
   ["reviews", "Reviews", "star", "Reviews", "What customers say about you."],
   ["settings", "Settings", "gear", "Settings", "Numbers, phone number and address."],

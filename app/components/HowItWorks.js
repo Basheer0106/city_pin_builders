@@ -5,8 +5,8 @@ import Icon from "./Icons";
 
 const icons = ["phone", "pin", "doc", "key"];
 
-// seconds in buying-scrub.mp4 where each step starts: signboard, people walking the plot, tent with documents, house and keys
-const CUTS = [0, 2.5, 5.8, 7.7, 10];
+// seconds in buying-scrub.mp4 where each step starts: phone enquiry, site visit, document check under the tent, registration and keys
+const CUTS = [0, 2.5, 5, 7.5, 10];
 
 // one segment of the progress bar: fills while its step is on screen
 function Seg({ progress, i, on, onClick, title, n }) {
@@ -77,7 +77,7 @@ export default function HowItWorks({ t }) {
         {!failed && (
           <video ref={vid} src={small ? "/media/buying-scrub-sm.mp4" : "/media/buying-scrub.mp4"} muted playsInline preload="auto" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/80 via-[#0a2556]/10 to-[#0a2556]/90" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/60 via-transparent to-[#0a2556]/80" />
 
         {/* heading */}
         <div className="absolute inset-x-0 top-0 px-5 pt-24 text-center sm:pt-28">

@@ -8,7 +8,7 @@ const icons = ["doc", "road", "chart", "pin"];
 
 export default function Why({ t }) {
   return (
-    <section id="why" className="relative overflow-hidden py-6">
+    <section id="why" className="relative overflow-hidden py-2">
       <div className="relative mx-auto flex min-h-[310px] max-w-[1700px] items-center overflow-hidden">
         {/* green fields and hills across the strip */}
         <div className="absolute inset-0"><Media scene="land" src="/media/plot-to-home.webp" position="center 60%" still className="h-full w-full" /></div>
@@ -27,7 +27,7 @@ export default function Why({ t }) {
           <path d="M0 62C200 40 440 74 700 44C1000 8 1300 70 1600 24" fill="none" stroke="url(#whyTopGlow)" strokeWidth="3" />
         </svg>
 
-        <div className="relative z-10 grid w-full items-center gap-8 px-8 py-16 sm:px-14 lg:grid-cols-[0.85fr_2fr] lg:pr-[20%] xl:px-24 xl:pr-[21%]">
+        <div className="relative z-10 grid w-full items-center gap-8 px-8 py-10 sm:px-14 lg:grid-cols-[0.85fr_2fr] lg:pr-[20%] xl:px-24 xl:pr-[21%]">
           <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="text-white">
             <SectionHead dark kicker={t.why[0]} title={<>{t.why[1]}<span className="text-[#8ee6b0]">{t.why[2]}</span></>} sub={t.whyText} />
             <a href="#contact" className="btn btn-outline-dark mt-5">{t.learn} <Icon name="arrow" size={14} /></a>

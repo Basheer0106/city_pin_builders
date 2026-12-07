@@ -4,6 +4,7 @@ export const CONTACT = {
   whatsapp: "919677795110", // used for pre-filled WhatsApp enquiries (same number)
   address: "Dharmapuri, Tamil Nadu",
   instagram: "https://www.instagram.com/citypinbuilders/",
+  youtube: "https://www.youtube.com/@citypinbuilders-m",
   followers: "10.7K", // from the Instagram profile (@citypinbuilders)
   posts: 155,         // posts and reels on the Instagram profile
   // Year City Pin Builders started, e.g. 2015. Leave null until the client confirms: the "Years of trust" figure stays hidden.
@@ -106,7 +107,7 @@ const en = {
   ],
   enqKicker: "Contact us", enqTitle: "Get Property Details", enqSub: "Tell us what you are looking for and we will call you back. You can also call or chat with us directly.",
   callNow: "Call now", chatWa: "Chat on WhatsApp", visitDate: "Preferred visit date (optional)", badPhone: "Please enter a 10-digit phone number.", sendHint: "We will call you back soon.",
-  videos: "Watch Our Videos", videosSub: "Reels and walkthroughs of our latest plots and homes.", viewChannel: "See all on Instagram",
+  videos: "Watch Our Videos", videosSub: "Shorts and walkthroughs of our latest plots and homes.", viewChannel: "See all on YouTube",
   clear: "Clear",
   trust: [
     ["Clear Documents", "Checked before you buy"],

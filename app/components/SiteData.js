@@ -77,6 +77,8 @@ export function SiteDataProvider({ children }) {
           talkVideo: st.talk_video || "",
           talkCover: st.talk_cover || "",
           talkCaption: st.talk_caption || "",
+          // the four other tiles in the photo grid (all optional): own video, own photo, own caption
+          tiles: [1, 2, 3, 4].map((n) => ({ video: st[`tile${n}_video`] || "", image: st[`tile${n}_image`] || "", caption: st[`tile${n}_caption`] || "", detail: st[`tile${n}_detail`] || "" })),
         };
         setData({
           ready: true,

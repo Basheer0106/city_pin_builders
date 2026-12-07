@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Icon from "./Icons";
 import SectionHead from "./SectionHead";
@@ -16,17 +16,27 @@ function enquire(l) {
 export default function CurrentSelling() {
   const { layouts } = useSite();
   const [zoom, setZoom] = useState(null);
+  const rail = useRef(null);
   if (!layouts.length) return null;
+  const many = layouts.length > 1; // two or more: the cards sit in a row that scrolls sideways
+  const slide = (dir) => { const el = rail.current; if (el) el.scrollBy({ left: dir * (el.firstElementChild?.offsetWidth || 320), behavior: "smooth" }); };
 
   return (
-    <section id="selling" className="mx-auto max-w-[1300px] px-5 pb-14 pt-6 sm:px-8">
+    <section id="selling" className="mx-auto max-w-[1300px] px-5 pb-8 pt-3 sm:px-8">
       <SectionHead kicker="Open now" title="Currently Selling" sub="Approved layouts with plots available right now. Tap the plan to see it full size." line />
 
-      <div className="mt-8 space-y-7">
+      <div className="relative mt-8">
+        {many && (
+          <>
+            <button type="button" onClick={() => slide(-1)} aria-label="Previous layout" className="absolute -left-2 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-blue shadow-[0_8px_24px_rgba(15,47,107,0.25)] transition hover:bg-blue hover:text-white sm:flex lg:-left-5"><Icon name="left" size={18} /></button>
+            <button type="button" onClick={() => slide(1)} aria-label="Next layout" className="absolute -right-2 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-blue shadow-[0_8px_24px_rgba(15,47,107,0.25)] transition hover:bg-blue hover:text-white sm:flex lg:-right-5"><Icon name="right" size={18} /></button>
+          </>
+        )}
+        <div ref={rail} className={many ? "no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-6 pt-1 sm:-mx-8 sm:px-8" : "space-y-7"}>
         {layouts.map((l) => (
           <motion.article key={l.id} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}
-            className="grid overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(15,47,107,0.14)] ring-1 ring-green/30 md:grid-cols-[1.25fr_1fr]">
-            <button type="button" onClick={() => l.image && setZoom(l)} className="group relative block aspect-[4/3] w-full overflow-hidden bg-[#eef3fb] md:aspect-auto md:min-h-[360px]" aria-label={`View ${l.title} plan full size`}>
+            className={`grid overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(15,47,107,0.14)] ring-1 ring-green/30 md:grid-cols-[1.25fr_1fr] ${many ? "w-[88%] shrink-0 snap-center md:w-[92%] lg:w-[calc(100%-3rem)]" : ""}`}>
+            <button type="button" onClick={() => l.image && setZoom(l)} className="group relative block aspect-[4/3] w-full self-center overflow-hidden bg-[#eef3fb]" aria-label={`View ${l.title} plan full size`}>
               {l.image ? <img src={l.image} alt={`${l.title} layout plan`} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <span className="absolute inset-0 flex items-center justify-center text-ink/30">Plan coming soon</span>}
               <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-blue shadow">Tap to enlarge</span>
             </button>
@@ -45,6 +55,8 @@ export default function CurrentSelling() {
             </div>
           </motion.article>
         ))}
+        </div>
+        {many && <p className="mt-1 text-center text-[12px] font-medium text-ink/45">Swipe or use the arrows to see all {layouts.length} layouts →</p>}
       </div>
 
       {zoom && (

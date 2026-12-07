@@ -15,7 +15,7 @@ export default function About({ t }) {
       <div className="pointer-events-none absolute -left-32 top-24 h-96 w-96 rounded-full bg-blue/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-green/10 blur-3xl" />
 
-      <div className="sec relative mx-auto max-w-[1300px] px-5 !pb-10 !pt-6 sm:px-8 sm:!pb-14 sm:!pt-8">
+      <div className="sec relative mx-auto max-w-[1300px] px-5 !pb-8 !pt-4 sm:px-8 sm:!pb-10 sm:!pt-6">
         <div className="grid items-start gap-14 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
           {/* story */}
           <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="lg:sticky lg:top-28">
