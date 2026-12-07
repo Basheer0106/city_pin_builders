@@ -34,6 +34,15 @@ export default function HowItWorks({ t }) {
   // phones get the lighter copy of the video so it loads fast on mobile data
   const [small, setSmall] = useState(false);
   useEffect(() => setSmall(window.matchMedia("(max-width: 700px)").matches), []);
+  // the big video only starts downloading when the visitor scrolls close to this section
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = sec.current;
+    if (!el || !("IntersectionObserver" in window)) { setNear(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "1500px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const { scrollYProgress } = useScroll({ target: sec, offset: ["start start", "end end"] });
   useMotionValueEvent(scrollYProgress, "change", (v) => {
@@ -75,7 +84,7 @@ export default function HowItWorks({ t }) {
     <section id="process" ref={sec} className="relative h-[460vh] bg-[#0a2556]">
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
         {!failed && (
-          <video ref={vid} src={small ? "/media/buying-scrub-sm.mp4" : "/media/buying-scrub.mp4"} muted playsInline preload="auto" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+          <video ref={vid} src={near ? (small ? "/media/buying-scrub-sm.mp4?v=3" : "/media/buying-scrub.mp4?v=3") : undefined} poster="/media/buying-poster.jpg" muted playsInline preload="auto" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/60 via-transparent to-[#0a2556]/80" />
 
