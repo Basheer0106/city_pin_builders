@@ -82,21 +82,21 @@ export default function HowItWorks({ t }) {
 
   return (
     <section id="process" ref={sec} className="relative h-[460vh] bg-[#0a2556]">
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:gap-5 max-sm:pt-14 max-sm:bg-gradient-to-b max-sm:from-[#0a2556] max-sm:via-[#0d3d73] max-sm:to-[#071a3d]">
         {!failed && (
-          <video ref={vid} src={near ? (small ? "/media/buying-scrub-sm.mp4?v=3" : "/media/buying-scrub.mp4?v=3") : undefined} poster="/media/buying-poster.jpg" muted playsInline preload="auto" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+          <video ref={vid} src={near ? (small ? "/media/buying-scrub-sm.mp4?v=3" : "/media/buying-scrub.mp4?v=3") : undefined} poster="/media/buying-poster.jpg" muted playsInline preload="auto" onError={() => setFailed(true)} className="absolute object-cover max-sm:relative max-sm:order-2 max-sm:mx-3 max-sm:shrink-0 max-sm:aspect-[5/4] max-sm:h-auto max-sm:w-[calc(100%-1.5rem)] max-sm:rounded-2xl max-sm:shadow-[0_20px_50px_rgba(0,0,0,0.45)] max-sm:ring-1 max-sm:ring-white/15 sm:inset-0 sm:h-full sm:w-full" />
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/60 via-transparent to-[#0a2556]/80" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/60 via-transparent to-[#0a2556]/80 max-sm:from-[#0a2556]/0 max-sm:via-transparent max-sm:to-[#0a2556]/0" />
 
         {/* heading */}
-        <div className="absolute inset-x-0 top-0 px-5 pt-24 text-center sm:pt-28">
+        <div className="absolute inset-x-0 top-0 px-5 pt-24 text-center sm:pt-28 max-sm:static max-sm:order-1 max-sm:pt-0">
           <div className="sec-kicker text-[#8ee6b0]">{t.howKicker}</div>
           <h2 className="mx-auto mt-1 max-w-3xl text-[1.7rem] font-extrabold leading-tight text-white sm:text-5xl">{t.howTitle}</h2>
           <p className="mx-auto mt-3 hidden max-w-xl text-[15px] text-white/75 sm:block">{t.howSub}</p>
         </div>
 
         {/* current step + progress */}
-        <div className="absolute inset-x-0 bottom-0 px-5 pb-7 sm:pb-10">
+        <div className="absolute inset-x-0 bottom-0 px-5 pb-7 sm:pb-10 max-sm:static max-sm:order-3 max-sm:pb-0">
           <div className="mx-auto max-w-[1100px]">
             <div className="relative mx-auto mb-7 min-h-[132px] max-w-xl sm:min-h-[150px]">
               <AnimatePresence mode="wait">
