@@ -32,11 +32,11 @@ export default function CurrentSelling() {
             <button type="button" onClick={() => slide(1)} aria-label="Next layout" className="absolute -right-2 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-blue shadow-[0_8px_24px_rgba(15,47,107,0.25)] transition hover:bg-blue hover:text-white sm:flex lg:-right-5"><Icon name="right" size={18} /></button>
           </>
         )}
-        <div ref={rail} className={many ? "no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-6 pt-1 sm:-mx-8 sm:px-8" : "space-y-7"}>
+        <div ref={rail} className={many ? "no-scrollbar -mx-5 flex items-start snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-6 pt-1 sm:-mx-8 sm:px-8" : "space-y-7"}>
         {layouts.map((l) => (
           <motion.article key={l.id} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}
             className={`grid overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(15,47,107,0.14)] ring-1 ring-green/30 md:grid-cols-[1.25fr_1fr] ${many ? "w-[88%] shrink-0 snap-center md:w-[92%] lg:w-[calc(100%-3rem)]" : ""}`}>
-            <button type="button" onClick={() => l.image && setZoom(l)} className="group relative block aspect-[4/3] w-full self-center overflow-hidden bg-[#eef3fb]" aria-label={`View ${l.title} plan full size`}>
+            <button type="button" onClick={() => l.image && setZoom(l)} className="group relative block aspect-[4/3] w-full self-start overflow-hidden md:self-center bg-[#eef3fb]" aria-label={`View ${l.title} plan full size`}>
               {l.image ? <img src={l.image} alt={`${l.title} layout plan`} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <span className="absolute inset-0 flex items-center justify-center text-ink/30">Plan coming soon</span>}
               <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-blue shadow">Tap to enlarge</span>
             </button>

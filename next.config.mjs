@@ -11,6 +11,9 @@ const nextConfig = {
     const week = "public, max-age=604800, stale-while-revalidate=86400";
     return [
       { source: "/media/:path*", headers: [{ key: "Cache-Control", value: week }] },
+      // Pages: keep them in the CDN for only a few minutes (Next's default is a whole year), so a new deploy reaches phones quickly.
+      { source: "/", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=300, stale-while-revalidate=600" }] },
+      { source: "/:page(privacy|terms|review)", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=300, stale-while-revalidate=600" }] },
     ];
   },
   turbopack: {

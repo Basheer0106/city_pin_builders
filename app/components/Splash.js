@@ -7,6 +7,45 @@ const DURATION = 3200;
 // Taps in the first moments are ignored, so a stray touch on a phone cannot skip it.
 const SKIP_AFTER = 1200;
 
+// Plays the green-screen MP4 and removes the green from every frame, so the logo animation sits on the page with no background.
+// Works in every browser (used for Safari / iPhone, which cannot play transparent WebM).
+function KeyedVideo({ onEnd, onFail }) {
+  const v = useRef(null);
+  const c = useRef(null);
+  useEffect(() => {
+    const video = v.current, canvas = c.current;
+    if (!video || !canvas) return;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let raf, last = -1, dead = false;
+    const draw = () => {
+      if (dead) return;
+      if (video.readyState >= 2 && video.currentTime !== last) {
+        last = video.currentTime;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height), d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const dist = Math.sqrt((r - 60) * (r - 60) + (g - 212) * (g - 212) + (b - 32) * (b - 32));
+          const a = dist <= 45 ? 0 : dist >= 110 ? 1 : (dist - 45) / 65;
+          if (a < 1) { const m = r > b ? r : b; if (g > m) d[i + 1] = m; } // remove the green tint from the soft edges
+          d[i + 3] = a * 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    video.playbackRate = 1.4;
+    video.play().then(() => { raf = requestAnimationFrame(draw); }).catch(onFail);
+    return () => { dead = true; cancelAnimationFrame(raf); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <video ref={v} src="/media/splash-green.mp4?v=2" muted playsInline preload="auto" onEnded={onEnd} onError={onFail} style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+      <canvas ref={c} width={640} height={487} className="relative h-auto translate-y-[6%]" style={{ width: "min(92vw, calc(min(62vh, 480px) * 1.3142))" }} />
+    </>
+  );
+}
+
 // Opening screen: the real logo is revealed from the bottom up with soft rings spreading behind it,
 // then the whole screen lifts away. It plays on every fresh load of the site and can be skipped with a tap after a moment.
 export default function Splash() {
@@ -22,7 +61,8 @@ export default function Splash() {
     const ua = navigator.userAgent;
     const safari = /safari/i.test(ua) && !/chrome|chromium|crios|android|edg|fxios/i.test(ua);
     const ok = !safari && document.createElement("video").canPlayType('video/webm; codecs="vp9"');
-    if (!ok) setMode("still");
+    // Safari / iPhone cannot play transparent WebM, so there the green-screen MP4 is keyed to transparent in a canvas instead
+    if (!ok) setMode("canvas");
     else if (vid.current) { vid.current.playbackRate = 1.4; vid.current.play?.().catch(() => setMode("still")); }
     return () => { document.body.style.overflow = ""; };
   }, []);
@@ -61,13 +101,14 @@ export default function Splash() {
           <div className="relative flex w-full flex-col items-center px-4 text-center sm:px-6">
             {/* the real logo (transparent copy), revealed from the bottom up with soft rings spreading behind it */}
             {mode === "video" && (
-              <video ref={vid} src="/media/splash-logo.webm" muted playsInline autoPlay preload="auto"
+              <video ref={vid} src="/media/splash-logo.webm?v=2" muted playsInline autoPlay preload="auto"
                 onLoadedMetadata={(e) => { e.currentTarget.playbackRate = 1.4; }}
                 onEnded={() => setTimeout(() => setShow(false), 600)}
                 onError={() => setMode("still")}
-                className="relative h-[min(62vh,480px)] w-auto max-w-[92vw] object-contain" />
+                className="relative h-auto translate-y-[6%] object-contain" style={{ width: "min(92vw, calc(min(62vh, 480px) * 1.3142))", aspectRatio: "947 / 720" }} />
             )}
-            <div className={`relative items-center justify-center ${mode === "video" ? "hidden" : "flex"}`}>
+            {mode === "canvas" && <KeyedVideo onEnd={() => setTimeout(() => setShow(false), 600)} onFail={() => setMode("still")} />}
+            <div className={`relative items-center justify-center ${mode === "still" ? "flex" : "hidden"}`}>
               {[0, 1, 2].map((i) => (
                 <motion.span key={i} className="absolute aspect-square w-[min(62vw,330px)] rounded-full border-2 border-blue/25"
                   initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1.1 + i * 0.3, opacity: [0, 0.6, 0] }}

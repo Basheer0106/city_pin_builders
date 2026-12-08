@@ -342,7 +342,7 @@ function CropModal({ file, aspect, onDone, onCancel }) {
     im.src = url;
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  const MAXW = 540, MAXH = 380, MINW = 60;
+  const MAXW = Math.max(240, Math.min(540, (typeof window !== "undefined" ? window.innerWidth : 600) - 90)), MAXH = 380, MINW = 60;
   const fit = img ? Math.min(MAXW / img.naturalWidth, MAXH / img.naturalHeight, 1.5) : 1;
   const dw = img ? Math.round(img.naturalWidth * fit) : MAXW, dh = img ? Math.round(img.naturalHeight * fit) : 200;
   useEffect(() => {
