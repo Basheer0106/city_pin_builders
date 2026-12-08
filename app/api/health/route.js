@@ -19,7 +19,7 @@ export async function GET(request) {
   }
   try { await fs.access(path.join(DATA_DIR, "db.json")); dbFile = true; } catch {}
   return NextResponse.json({
-    dataFolder: DATA_DIR,
+    dataFolderOutsideProject: !path.resolve(DATA_DIR).startsWith(path.resolve(process.cwd())), // true = safe from being wiped by a redeploy
     canSave: writable,
     saveError: error,
     dataFileExists: dbFile,

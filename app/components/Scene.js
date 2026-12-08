@@ -81,8 +81,6 @@ function Dawn() {
       <Palm x={1560} y={660} s={0.9} />
       <Palm x={250} y={620} s={1} />
       <Tree x={420} y={560} s={0.8} />
-      <Cloud top="12%" w={280} d={80} delay={0} />
-      <Cloud top="24%" w={190} d={110} delay={-50} o={0.5} />
     </svg>
   );
 }
@@ -200,6 +198,13 @@ export default function Scene({ name = "land", sky = true, still = false }) {
         <>
           <Cloud top="12%" w={260} d={70} delay={0} />
           <Cloud top="22%" w={180} d={95} delay={-40} o={0.45} />
+        </>
+      )}
+      {/* clouds are HTML, so they sit beside the svg, never inside it (a div inside an svg breaks hydration) */}
+      {sky && (name === "dawn" || name === "city") && (
+        <>
+          <Cloud top="12%" w={280} d={80} delay={0} />
+          <Cloud top="24%" w={190} d={110} delay={-50} o={0.5} />
         </>
       )}
     </div>

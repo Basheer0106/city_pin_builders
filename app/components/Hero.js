@@ -80,7 +80,6 @@ function TalkTile({ t, className = "" }) {
       {cover && <img src={cover} alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover object-top" />}
       {/* an uploaded video plays by itself, muted and looping (browsers only allow sound after a tap) */}
       {C.talkVideo && !playing && <video src={C.talkVideo} poster={C.talkCover || undefined} autoPlay muted loop playsInline preload="auto" className="absolute inset-0 h-full w-full object-cover" />}
-      {!custom && <img src="/media/hero/owner.jpg" alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover" />}
       {playing && !failed && (
         <video src={videoSrc} controls autoPlay playsInline onError={() => { setFailed(true); setPlaying(false); setEmbed(true); }} className="absolute inset-0 z-10 h-full w-full bg-black object-cover" />
       )}
@@ -117,7 +116,6 @@ export default function Hero({ t, filters, setFilters }) {
         </div>
         <img src="/media/hero/bg.webp" alt="City Pin Builders: marked residential plots with road access" onError={(e) => (e.currentTarget.style.display = "none")}
           className="absolute inset-0 h-full w-full object-cover object-[22%_6%] sm:object-[28%_10%] lg:object-[22%_30%]" />
-        <video src="/media/hero/ambient.mp4" autoPlay muted loop playsInline preload="metadata" onError={(e) => (e.currentTarget.style.display = "none")} className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0" />
         {/* readable text area: white fade from the right (full cover on small screens) */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/10 via-[#0a2556]/35 via-30% to-[#0a2556]/95 to-70% lg:hidden" />
         <div className="absolute inset-0 hidden bg-gradient-to-l from-white/70 from-10% via-white/25 via-40% to-transparent to-62% lg:block" />
@@ -202,10 +200,10 @@ export function HeroMedia({ t }) {
     const custom = !!(c && (c.video || c.image));
     return { caption: c?.caption || base.caption, src: custom ? c.image : base.src, video: custom ? c.video : base.video, detail: c?.detail || base.detail };
   };
-  const a = mine(0, { caption: t.tiles[0], detail: "Plots that are ready to buy, with clear documents and road access. Tap Enquire and we will call you with the details.", src: "/media/hero/land.jpg", video: "/media/hero/plots.mp4" });
+  const a = mine(0, { caption: t.tiles[0], detail: "Plots that are ready to buy, with clear documents and road access. Tap Enquire and we will call you with the details.", src: undefined, video: "/media/hero/plots.mp4" });
   const b = mine(1, { caption: t.tiles[1], detail: "See the kind of homes that can be built on your plot. Tap Enquire to talk to us about plans and prices.", src: undefined, video: "/media/hero/future.mp4" });
-  const c3 = mine(2, { caption: t.tiles[3], detail: "Our new approved layout with roads and marked plots. Tap Enquire for plot sizes and prices.", src: "/media/hero/layout.jpg", video: "/media/hero/layout.mp4" });
-  const d = mine(3, { caption: t.tiles[4], detail: "Agricultural land with water and road access. Tap Enquire for size, price and a site visit.", src: "/media/hero/farm.jpg", video: "/media/hero/farm.mp4" });
+  const c3 = mine(2, { caption: t.tiles[3], detail: "Our new approved layout with roads and marked plots. Tap Enquire for plot sizes and prices.", src: undefined, video: "/media/hero/layout.mp4" });
+  const d = mine(3, { caption: t.tiles[4], detail: "Agricultural land with water and road access. Tap Enquire for size, price and a site visit.", src: undefined, video: "/media/hero/farm.mp4" });
   return (
     <section className="relative pb-6 pt-2">
       <div className="mx-auto max-w-[1300px] px-5 sm:px-8">

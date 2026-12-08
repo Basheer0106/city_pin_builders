@@ -1,10 +1,13 @@
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import seed from "./seed.json";
 
 // The site's data lives in one JSON file on the server (no outside database needed).
-// Set DATA_DIR to a folder OUTSIDE the project if your host replaces the project folder on every deploy.
-export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
+// Set DATA_DIR to choose the folder. If it is not set, a live (production) server keeps the data in a "citypin-data" folder in the
+// home directory, OUTSIDE the project, because hosts such as Hostinger replace the project folder on every deploy and would erase it.
+// While developing on your own computer it stays in ./data.
+export const DATA_DIR = process.env.DATA_DIR || (process.env.NODE_ENV === "production" ? path.join(os.homedir(), "citypin-data") : path.join(process.cwd(), "data"));
 const FILE = path.join(DATA_DIR, "db.json");
 
 export const TABLES = ["properties", "reviews", "layouts", "enquiries", "site_settings"];

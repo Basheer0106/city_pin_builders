@@ -148,7 +148,7 @@ export default function Contact({ t }) {
       <section id="contact" className="relative">
         {/* call-to-action band */}
         <div className="relative overflow-hidden">
-          <div className="absolute inset-0"><Media scene="dawn" src="/media/cta-bg.jpg" video="/media/cta.mp4" position="center 55%" still className="h-full w-full" /></div>
+          <div className="absolute inset-0"><Media scene="dawn" src="/media/cta-bg.jpg" position="center 55%" still className="h-full w-full" /></div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#0a2556]/85 via-[#1d5bd6]/55 to-[#1fa05a]/60" />
           <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative mx-auto max-w-3xl px-5 pb-32 pt-16 text-center text-white">
             <div className="text-sm text-white/90">{t.ctaKicker}</div>
