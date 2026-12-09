@@ -114,7 +114,7 @@ export default function Hero({ t, filters, setFilters }) {
           <div className="blob absolute -left-32 -top-24 h-[28rem] w-[28rem] rounded-full bg-blue/10 blur-3xl" />
           <div className="blob absolute -right-24 top-24 h-[26rem] w-[26rem] rounded-full bg-green/10 blur-3xl" style={{ animationDelay: "-6s" }} />
         </div>
-        <img src="/media/hero/bg.webp" alt="City Pin Builders: marked residential plots with road access" onError={(e) => (e.currentTarget.style.display = "none")}
+        <img src="/media/hero/bg.webp?v=2" alt="City Pin Builders: marked residential plots with road access" onError={(e) => (e.currentTarget.style.display = "none")}
           className="absolute inset-0 h-full w-full object-cover object-[22%_6%] sm:object-[28%_10%] lg:object-[22%_30%]" />
         {/* readable text area: white fade from the right (full cover on small screens) */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2556]/10 via-[#0a2556]/35 via-30% to-[#0a2556]/95 to-70% lg:hidden" />
