@@ -47,6 +47,24 @@ export default function VideoRail({ t, lang }) {
     return () => mq.removeEventListener("change", on);
   }, []);
 
+  // the YouTube player is only created once the card has settled in the centre at full size (created mid-animation it can render small, in the corner)
+  const [liveYt, setLiveYt] = useState(null);
+  const curYt = reels[active]?.yt;
+  // the player also keeps the size it was created at, so it is rebuilt whenever the window is resized or turned
+  const [rk, setRk] = useState(0);
+  useEffect(() => {
+    let t;
+    const on = () => { clearTimeout(t); setLiveYt(null); t = setTimeout(() => setRk((k) => k + 1), 350); };
+    window.addEventListener("resize", on);
+    return () => { clearTimeout(t); window.removeEventListener("resize", on); };
+  }, []);
+  useEffect(() => {
+    setLiveYt(null);
+    if (!curYt) return;
+    const t = setTimeout(() => setLiveYt(curYt), 900);
+    return () => clearTimeout(t);
+  }, [curYt, active, narrow, rk]);
+
   const go = (i) => { setPlaying(false); setActive(((i % n) + n) % n); };
 
   // a Short that has finished moves the row on to the next one (YouTube tells us through its player messages)
@@ -129,7 +147,7 @@ export default function VideoRail({ t, lang }) {
                     onKeyDown={(e) => e.key === "Enter" && (centre ? setPlaying(true) : go(i))}
                     className={`group relative h-full w-full cursor-pointer overflow-hidden rounded-[1.6rem] bg-black ring-1 transition-shadow duration-500 ${centre ? "shadow-[0_30px_70px_rgba(0,0,0,0.55)] ring-white/40" : "ring-white/10"}`}
                   >
-                    {centre && r.yt ? (
+                    {centre && r.yt && liveYt === r.yt ? (
                       // a YouTube Short: starts by itself (muted), and the row moves on when it ends
                       <iframe key={r.yt} ref={(el) => { if (el) iframes.current.live = el; }}
                         src={`https://www.youtube.com/embed/${r.yt}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== "undefined" ? window.location.origin : ""}`}
@@ -139,7 +157,7 @@ export default function VideoRail({ t, lang }) {
                           const ping = () => { w?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube.com"); w?.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), "https://www.youtube.com"); };
                           ping(); const t = setInterval(() => { ping(); if (++k > 8) clearInterval(t); }, 700);
                         }}
-                        title={r.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 h-full w-full border-0 bg-black" />
+                        title={r.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen className="absolute left-0 top-0 origin-top-left border-0 bg-black" style={{ width: 360, height: 640, transform: `scale(${w / 360})` }} />
                     ) : centre && playing && code ? (
                       <iframe src={`https://www.instagram.com/p/${code}/embed`} title={r.title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="absolute inset-0 h-full w-full border-0 bg-white" />
                     ) : (

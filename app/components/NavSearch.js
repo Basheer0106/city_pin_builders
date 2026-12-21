@@ -96,7 +96,7 @@ export default function NavSearch({ t, filters, setFilters }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.97 }}
             transition={{ duration: 0.2 }}
-            className="absolute right-0 top-full z-50 mt-3 w-[min(92vw,400px)] space-y-2.5 rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,47,107,0.2)]"
+            className="absolute right-0 top-full z-50 mt-3 w-[min(92vw,400px)] max-sm:fixed max-sm:inset-x-3 max-sm:top-[76px] max-sm:mt-0 max-sm:w-auto space-y-2.5 rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,47,107,0.2)]"
           >
             <Select light icon="home" label={t.fType} value={filters.type} onChange={set("type")} options={typeOpts} />
             <Select light icon="rupee" label={t.fPrice} value={filters.price} onChange={set("price")} options={priceOpts} />

@@ -834,134 +834,7 @@ function HomeVideo({ notify }) {
       </form>
     </div>
     </div>
-    <HomeTiles notify={notify} />
     </div>
-  );
-}
-
-// one picker for a tile: the owner chooses a photo OR a video, and the right kind is detected
-function TileMedia({ video, image, onPick, onClear }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const cur = video || image;
-  return (
-    <div className="flex items-center gap-4">
-      <div className="flex h-24 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
-        {video ? <video src={imgSrc(video)} muted autoPlay loop playsInline className="h-full w-full object-cover" /> : image ? <img src={imgSrc(image)} alt="" className="h-full w-full object-cover" /> : <Ic n="image" s={28} />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <label className={`${btnGhost} cursor-pointer`}>
-          {cur ? "Change photo or video" : "Upload photo or video"}
-          <input type="file" accept="image/*,video/*" disabled={busy} className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              setBusy(true); setErr("");
-              try { await onPick(await uploadAny(file), (file.type || "").startsWith("video/")); } catch (x) { setErr(x.message || "Upload failed"); }
-              setBusy(false);
-            }} />
-        </label>
-        {busy && <p className="mt-1.5 text-xs text-slate-500">Uploading… a video can take a minute.</p>}
-        {err && <p className="mt-1.5 text-xs text-red-600">{err}</p>}
-        {cur && !busy && <button type="button" className="ml-3 text-[13px] font-medium text-red-600 hover:underline" onClick={onClear}>Remove</button>}
-        {!cur && !busy && <p className="mt-1.5 text-xs text-slate-500">Showing the original picture.</p>}
-        {video && !busy && <p className="mt-1.5 text-xs text-green">Video: plays by itself on the website.</p>}
-      </div>
-    </div>
-  );
-}
-
-// the four photo / video tiles in the home page grid (the "Watch: who we are" tile is managed above)
-const GRID_TILES = [
-  [1, "Ready plots", "Tall tile on the left"],
-  [2, "Future homes on your plot", "Wide tile at the top"],
-  [3, "Our new layout", "Small tile, bottom row"],
-  [4, "Farm land", "Small tile, bottom row"],
-];
-
-function HomeTiles({ notify }) {
-  const [vals, setVals] = useState(null);
-  const [err, setErr] = useState("");
-  const [saving, setSaving] = useState(false);
-  const KEYS = GRID_TILES.flatMap(([n]) => [`tile${n}_video`, `tile${n}_image`, `tile${n}_caption`, `tile${n}_detail`]);
-
-  useEffect(() => {
-    (async () => {
-      const { data, error } = await supabase.from("site_settings").select("key,value").in("key", KEYS);
-      if (error) { setErr(error.message); setVals({}); return; }
-      setVals(Object.fromEntries((data || []).map((x) => [x.key, x.value])));
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const put = async (k, v) => {
-    const { error } = await supabase.from("site_settings").upsert({ key: k, value: v }, { onConflict: "key" });
-    if (error) { setErr(error.message); return false; }
-    setErr(""); return true;
-  };
-  // choosing a video replaces any photo and the other way round; Remove goes back to the original picture
-  const pick = (n) => async (url, isVideo) => {
-    const next = { [`tile${n}_video`]: isVideo ? url : "", [`tile${n}_image`]: isVideo ? "" : url };
-    setVals((p) => ({ ...p, ...next }));
-    const a = await put(`tile${n}_video`, next[`tile${n}_video`]);
-    const b = await put(`tile${n}_image`, next[`tile${n}_image`]);
-    if (a && b) notify("Saved. It is now on the website.");
-  };
-  const clear = (n) => async () => {
-    setVals((p) => ({ ...p, [`tile${n}_video`]: "", [`tile${n}_image`]: "" }));
-    const a = await put(`tile${n}_video`, ""); const b = await put(`tile${n}_image`, "");
-    if (a && b) notify("Back to the original picture.");
-  };
-  const saveOne = async (n) => {
-    const a = await put(`tile${n}_caption`, (vals[`tile${n}_caption`] || "").trim());
-    const b = await put(`tile${n}_detail`, (vals[`tile${n}_detail`] || "").trim());
-    if (a && b) notify("Saved.");
-  };
-  const saveCaptions = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    let ok = true;
-    for (const [n] of GRID_TILES) {
-      ok = (await put(`tile${n}_caption`, (vals[`tile${n}_caption`] || "").trim())) && ok;
-      ok = (await put(`tile${n}_detail`, (vals[`tile${n}_detail`] || "").trim())) && ok;
-    }
-    setSaving(false);
-    if (ok) notify("Titles saved. The website shows them within a minute.");
-  };
-
-  if (!vals) return <p className="text-slate-500">Loading…</p>;
-  return (
-    <form onSubmit={saveCaptions}>
-      <h2 className="mb-1 text-[15px] font-bold text-navy">Photo and video tiles</h2>
-      <p className="mb-3 text-[13px] text-slate-500">Change the picture and the title of any tile. Upload a photo or a video: a video plays by itself on the website (muted, looping). Titles and details save when you click away from the box. Remove the upload to go back to the original picture.</p>
-      <div className="grid gap-5 sm:grid-cols-2">
-        {GRID_TILES.map(([n, name, where]) => (
-          <section key={n} className={`${panel} self-start`}>
-            <div className="border-b border-slate-100 px-5 py-3.5">
-              <h3 className="text-[14.5px] font-semibold text-ink">{name}</h3>
-              <p className="text-xs text-slate-500">{where}</p>
-            </div>
-            <div className="space-y-4 px-5 py-4">
-              <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Photo or video</label>
-                <TileMedia video={vals[`tile${n}_video`] ?? ""} image={vals[`tile${n}_image`] ?? ""} onPick={pick(n)} onClear={clear(n)} />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Title on the tile</label>
-                <input className={input} value={vals[`tile${n}_caption`] ?? ""} onChange={(e) => setVals({ ...vals, [`tile${n}_caption`]: e.target.value })} onBlur={() => saveOne(n)} placeholder={name} />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Details shown when a visitor taps the tile</label>
-                <textarea rows={3} className={input} value={vals[`tile${n}_detail`] ?? ""} onChange={(e) => setVals({ ...vals, [`tile${n}_detail`]: e.target.value })} onBlur={() => saveOne(n)} placeholder="Size, price, location, approval... Leave empty for the standard text." />
-              </div>
-            </div>
-          </section>
-        ))}
-      </div>
-      {err && <div className="mt-4"><Notice>{err}</Notice></div>}
-      <button className={`${btnPrimary} mt-5`} disabled={saving}>{saving ? "Saving…" : "Save all titles"}</button>
-    </form>
   );
 }
 
@@ -1209,7 +1082,7 @@ const TABS = [
   ["overview", "Dashboard", "home", "Dashboard", "How your website is doing today."],
   ["properties", "Properties", "building", "Properties", "Plots, land and houses shown on the website."],
   ["layouts", "Currently selling", "pin", "Currently selling", "Layouts shown under the top banner of your website."],
-  ["homevideo", "Home gallery", "play", "Home gallery", "The photo and video tiles shown on the home page."],
+  ["homevideo", "Home gallery", "play", "Home gallery", "The \"Watch: who we are\" video shown on the home page."],
   ["enquiries", "Enquiries", "mail", "Enquiries", "People who sent the website form."],
   ["reviews", "Reviews", "star", "Reviews", "What customers say about you."],
   ["settings", "Settings", "gear", "Settings", "Numbers, phone number and address."],

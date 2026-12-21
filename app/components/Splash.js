@@ -52,18 +52,13 @@ export default function Splash() {
   const [show, setShow] = useState(true);
   const start = useRef(0); // set when it appears (Date.now() cannot be read while the page is prerendered)
   // "video": the animated logo (transparent WebM). "still": the simple logo reveal, used where transparent video is not supported (Safari) or fails.
-  const [mode, setMode] = useState("video");
+  // the animated-video versions ("video" / "canvas") are kept in the code but switched off: the logo reveal with rings is the splash in use
+  const [mode, setMode] = useState("still");
   const vid = useRef(null);
 
   useEffect(() => {
     start.current = Date.now();
     document.body.style.overflow = "hidden";
-    const ua = navigator.userAgent;
-    const safari = /safari/i.test(ua) && !/chrome|chromium|crios|android|edg|fxios/i.test(ua);
-    const ok = !safari && document.createElement("video").canPlayType('video/webm; codecs="vp9"');
-    // Safari / iPhone cannot play transparent WebM, so there the green-screen MP4 is keyed to transparent in a canvas instead
-    if (!ok) setMode("canvas");
-    else if (vid.current) { vid.current.playbackRate = 1.4; vid.current.play?.().catch(() => setMode("still")); }
     return () => { document.body.style.overflow = ""; };
   }, []);
 

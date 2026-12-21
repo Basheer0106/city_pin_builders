@@ -71,7 +71,7 @@ export default function Nav({ t, lang, setLang, show, filters, setFilters, curre
     >
       <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-5 py-2.5">
         <div className="flex items-center gap-4">
-          <a href={onHome ? "#top" : "/"} className="shrink-0 max-[430px]:[&_.font-serif]:hidden"><Logo variant="light" /></a>
+          <a href={onHome ? "#top" : "/"} className="shrink-0"><Logo variant="light" /></a>
           <div className="hidden md:block"><NavLocation t={t} filters={filters} setFilters={setFilters} /></div>
         </div>
 
