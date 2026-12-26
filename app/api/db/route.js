@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { TABLES, mutate, readDb, withDefaults } from "../../lib/store";
 import { ownerOf } from "../../lib/server-auth";
 
-// One door to the site's data. Visitors may read what is published and send enquiries / reviews;
+// One door to the site's data. Visitors may read what is published and send enquiries / reviews / sell and rent requests;
 // everything else needs the owner to be signed in.
 const fail = (message, status = 400) => NextResponse.json({ data: null, error: { message } }, { status });
 const ok = (data) => NextResponse.json({ data, error: null });
@@ -19,7 +19,7 @@ async function handle(request) {
   const filters = Array.isArray(q.filters) ? q.filters : [];
 
   if (op === "select") {
-    if (!owner && table === "enquiries") return fail("Not allowed", 401);
+    if (!owner && (table === "enquiries" || table === "requests")) return fail("Not allowed", 401);
     const db = await readDb();
     let rows = (db[table] || []).filter((r) => matches(r, filters));
     // visitors only ever see what the owner has published
@@ -42,6 +42,9 @@ async function handle(request) {
         const ok1 = list.every((v) => typeof v.phone === "string" && v.phone.length > 0);
         if (!ok1) return fail("Phone number needed");
         list.forEach((v) => { v.name = clip(v.name || "", 100); v.phone = clip(v.phone, 20); v.message = clip(v.message || "", 1000); v.kind = clip(v.kind || null, 60); v.source = "website"; v.status = "new"; delete v.id; delete v.created_at; });
+      } else if (table === "requests") {
+        if (!list.every((v) => (v.type === "sell" || v.type === "rent") && typeof v.phone === "string" && v.phone.length > 0)) return fail("Phone number needed");
+        list.forEach((v) => { v.name = clip(v.name || "", 100); v.phone = clip(v.phone, 20); v.property = clip(v.property || "", 60); v.location = clip(v.location || "", 150); v.size = clip(v.size || "", 60); v.price = clip(v.price || "", 60); v.message = clip(v.message || "", 1000); v.status = "new"; delete v.id; delete v.created_at; });
       } else if (table === "reviews") {
         list.forEach((v) => { v.name = clip(v.name || "", 100); v.role = clip(v.role || null, 100); v.text = clip(v.text || "", 1000); v.rating = Math.min(5, Math.max(1, Number(v.rating) || 5)); v.published = false; v.source = "customer"; delete v.id; delete v.created_at; delete v.sort; });
         if (list.some((v) => !v.name || !v.text)) return fail("Name and review needed");

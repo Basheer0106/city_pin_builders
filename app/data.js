@@ -87,7 +87,7 @@ const en = {
   sub: "Residential plots, farm land and houses in and around Dharmapuri, with clear details and a site visit before you decide.",
   explore: "Explore Properties",
   fType: "Property Type", fLoc: "Location", fPrice: "Price Range", fAnyType: "Any", fAnyLoc: "Any Location", fAnyPrice: "Any Price",
-  types: ["Plot", "Farm land", "House", "Commercial", "Sell my property"],
+  types: ["Plot", "Farm land", "House", "Commercial"],
   prices: [["lakh", "Plots ₹9–10 Lakhs"], ["sqft", "₹300–₹2,200 per sq ft"], ["rent", "For rent"], ["request", "Price on request"]],
   search: "Search Properties",
   searchShort: "Search",
@@ -169,6 +169,14 @@ const en = {
   legal: ["Privacy Policy", "Terms & Conditions", "Sitemap"],
   tag: "Dream. Invest. Live Better.",
   rights: "© 2026 City Pin Builders. All Rights Reserved.",
+  talk: { kicker: "Watch: who we are", title: "Meet City Pin Builders", sub: "See our plots and hear from us directly. We show you the land, explain the documents and help you decide with confidence.", more: "More videos", soundOff: "Tap for sound", soundOn: "Sound on" },
+  owner: {
+    kicker: "For owners", heading: "Sell or Rent Your Property", headingSub: "Own a plot, house or land? Send us the details and we will call you.", property: "Property type", kinds: ["Plot", "House", "Farm land", "Commercial", "Other"],
+    location: "Location (village / town)", size: "Size (e.g. 1200 sq.ft)",
+    badName: "Please enter your name.", failed: "We could not send your details. Please call", thanks: "Thank you! We have your property details and will call you back soon.", again: "Send another property", sending: "Sending…",
+    sell: { kicker: "For owners", title: "Sell Your Property", sub: "Have a plot, house or land to sell? Call us and we will take it forward.", price: "Expected price", steps: ["Send us your property details", "We call you and visit the property", "We bring you the right buyer"], wa: "Hello City Pin Builders, I want to sell my property.", button: "Send to sell" },
+    rent: { kicker: "For owners", title: "Rent Your Property", sub: "Want to rent out your house, shop or land? Call us and we will take it forward.", price: "Expected monthly rent", steps: ["Send us your property details", "We call you and visit the property", "We bring you the right tenant"], wa: "Hello City Pin Builders, I want to rent out my property.", button: "Send to rent" },
+  },
 };
 
 const ta = {
@@ -191,7 +199,7 @@ const ta = {
   sub: "தர்மபுரி மற்றும் சுற்றுவட்டாரத்தில் வீட்டு மனைகள், விவசாய நிலம், வீடுகள். தெளிவான விவரங்கள், முடிவுக்கு முன் நேரில் பார்வை.",
   explore: "சொத்துகளைப் பாருங்கள்",
   fType: "சொத்து வகை", fLoc: "இடம்", fPrice: "விலை வரம்பு", fAnyType: "எதுவும்", fAnyLoc: "எந்த இடமும்", fAnyPrice: "எந்த விலையும்",
-  types: ["மனை", "விவசாய நிலம்", "வீடு", "வணிக நிலம்", "என் சொத்தை விற்க"],
+  types: ["மனை", "விவசாய நிலம்", "வீடு", "வணிக நிலம்"],
   prices: [["lakh", "மனை ₹9–10 லட்சம்"], ["sqft", "சதுர அடி ₹300–₹2,200"], ["rent", "வாடகைக்கு"], ["request", "விலை கேட்டு"]],
   search: "தேடுங்கள்",
   searchShort: "தேடு",
@@ -273,6 +281,14 @@ const ta = {
   legal: ["தனியுரிமை", "விதிமுறைகள்", "தளவரைபடம்"],
   tag: "கனவு. முதலீடு. சிறப்பாக வாழ்.",
   rights: "© 2026 City Pin Builders. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+  talk: { kicker: "பாருங்கள்: நாங்கள் யார்", title: "City Pin Builders-ஐ சந்தியுங்கள்", sub: "எங்கள் மனைகளைப் பாருங்கள், எங்களிடமிருந்தே கேளுங்கள். நிலத்தைக் காட்டி, ஆவணங்களை விளக்கி, நம்பிக்கையுடன் முடிவெடுக்க உதவுகிறோம்.", more: "மேலும் வீடியோக்கள்", soundOff: "ஒலி கேட்க", soundOn: "ஒலி உள்ளது" },
+  owner: {
+    kicker: "உரிமையாளர்களுக்கு", heading: "உங்கள் சொத்தை விற்க / வாடகைக்கு விட", headingSub: "மனை, வீடு அல்லது நிலம் உள்ளதா? விவரங்களை அனுப்புங்கள், நாங்கள் அழைக்கிறோம்.", property: "சொத்து வகை", kinds: ["மனை", "வீடு", "விவசாய நிலம்", "வணிகச் சொத்து", "மற்றவை"],
+    location: "இடம் (ஊர் / நகரம்)", size: "அளவு (எ.கா. 1200 ச.அடி)",
+    badName: "உங்கள் பெயரை உள்ளிடவும்.", failed: "விவரங்களை அனுப்ப முடியவில்லை. தயவுசெய்து அழைக்கவும்", thanks: "நன்றி! உங்கள் சொத்து விவரங்கள் கிடைத்தன. விரைவில் உங்களை அழைக்கிறோம்.", again: "மற்றொரு சொத்தை அனுப்ப", sending: "அனுப்பப்படுகிறது…",
+    sell: { kicker: "உரிமையாளர்களுக்கு", title: "உங்கள் சொத்தை விற்க", sub: "மனை, வீடு அல்லது நிலத்தை விற்க வேண்டுமா? எங்களை அழையுங்கள், மீதியை நாங்கள் பார்த்துக்கொள்கிறோம்.", price: "எதிர்பார்க்கும் விலை", steps: ["உங்கள் சொத்து விவரங்களை அனுப்புங்கள்", "நாங்கள் அழைத்து சொத்தைப் பார்வையிடுகிறோம்", "சரியான வாங்குபவரை அழைத்து வருகிறோம்"], wa: "வணக்கம் City Pin Builders, என் சொத்தை விற்க விரும்புகிறேன்.", button: "விற்பனைக்கு அனுப்பு" },
+    rent: { kicker: "உரிமையாளர்களுக்கு", title: "உங்கள் சொத்தை வாடகைக்கு விட", sub: "வீடு, கடை அல்லது நிலத்தை வாடகைக்கு விட வேண்டுமா? எங்களை அழையுங்கள், மீதியை நாங்கள் பார்த்துக்கொள்கிறோம்.", price: "எதிர்பார்க்கும் மாத வாடகை", steps: ["உங்கள் சொத்து விவரங்களை அனுப்புங்கள்", "நாங்கள் அழைத்து சொத்தைப் பார்வையிடுகிறோம்", "சரியான வாடகைதாரரை அழைத்து வருகிறோம்"], wa: "வணக்கம் City Pin Builders, என் சொத்தை வாடகைக்கு விட விரும்புகிறேன்.", button: "வாடகைக்கு அனுப்பு" },
+  },
 };
 
 export const T = { en, ta: { ...en, ...ta } };

@@ -567,7 +567,7 @@ function Resource({ cfg, locations, notify, autoOpen }) {
       {cfg.gallery ? (
         <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((r) => (
-            <article key={r.id} className={`${panel} group overflow-hidden transition-shadow hover:shadow-[0_2px_4px_rgba(16,24,40,0.05),0_18px_40px_rgba(15,47,107,0.12)] ${r.published === false ? "opacity-70" : ""}`}>
+            <article key={r.id} className={`${panel} group flex flex-col overflow-hidden transition-shadow hover:shadow-[0_2px_4px_rgba(16,24,40,0.05),0_18px_40px_rgba(15,47,107,0.12)] ${r.published === false ? "opacity-70" : ""}`}>
               <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
                 {r[cfg.image] ? <img src={imgSrc(r[cfg.image])} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" /> : <div className="flex h-full items-center justify-center text-slate-300"><Ic n="image" s={40} /></div>}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/55 to-transparent" />
@@ -575,11 +575,12 @@ function Resource({ cfg, locations, notify, autoOpen }) {
                 {(r.sold || r.published === false) && <div className="absolute right-3 top-3 flex gap-1.5">{r.sold && <Chip tone="red">Sold</Chip>}{r.published === false && <Chip>Hidden</Chip>}</div>}
                 {r.price && <span className="absolute bottom-3 left-3 rounded-lg bg-white px-2.5 py-1 text-[13px] font-bold text-navy shadow-sm">{r.price}</span>}
               </div>
-              <div className="px-4 pt-3.5">
+              <div className="px-4 pb-3 pt-3.5">
                 <h3 className="line-clamp-2 min-h-[2.6rem] text-[15px] font-semibold leading-snug text-ink">{cfg.name(r)}</h3>
-                {cfg.noLocation ? <p className="mt-1 truncate text-[13px] text-slate-500">{r.post_url}</p> : <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-500"><Ic n="pin" s={14} className="text-slate-400" />{r.area || "No location"}{r.detail ? ` · ${r.detail}` : ""}</p>}
+                {cfg.noLocation ? <p className="mt-1 truncate text-[13px] text-slate-500">{r.post_url}</p> : <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-500"><Ic n="pin" s={14} className="text-slate-400" /><span className="truncate">{r.area || "No location"}</span></p>}
+                {!cfg.noLocation && <p className="mt-1.5 line-clamp-3 min-h-[3.75rem] text-[13px] leading-5 text-slate-500" title={r.detail || undefined}>{r.detail}</p>}
               </div>
-              <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+              <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{cfg.toggles.map((t) => (<Switch key={t.key} on={!!r[t.key]} tone={t.tone} label={t.label} onChange={() => toggle(r, t.key)} />))}</div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button className={`${btnGhost} !px-2.5 !py-1.5`} onClick={() => open(r)} aria-label={`Edit ${cfg.name(r)}`} title="Edit"><Ic n="pencil" s={15} /></button>
@@ -641,10 +642,84 @@ const COLUMNS = [
   ["closed", "Closed", "bg-slate-400", "Done", "bg-slate-100", "border-t-slate-400"],
 ];
 
+// owners' "sell your property" / "rent your property" forms
+function Requests({ type, notify }) {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState("");
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from("requests").select("*").eq("type", type).order("id", { ascending: false });
+    if (error) setErr(error.message); else { setRows(data); setErr(""); }
+  }, [type]);
+  useEffect(() => { load(); }, [load]);
+
+  const setStatus = async (r, status) => { await supabase.from("requests").update({ status }).eq("id", r.id); load(); };
+  const remove = async (r) => {
+    if (!window.confirm("Delete this request? This cannot be undone.")) return;
+    await supabase.from("requests").delete().eq("id", r.id);
+    notify("Deleted");
+    load();
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[13px] text-slate-500">{rows ? `${rows.length} shown. Move each one along as you deal with it.` : "Loading…"}</p>
+        <button className={`${btnGhost} !py-1.5`} onClick={load}>Refresh</button>
+      </div>
+      {err && <div className="mt-4"><Notice>{err}</Notice></div>}
+
+      <div className="mt-4 grid gap-5 lg:grid-cols-3">
+        {COLUMNS.map(([key, name, dot, sub, tint, edge], ci) => {
+          const list = (rows || []).filter((r) => r.status === key);
+          return (
+            <section key={key} className={`rounded-2xl border-t-[3px] p-3 ${tint} ${edge}`}>
+              <div className="flex items-center gap-2 px-1.5 pb-3 pt-1">
+                <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />
+                <h2 className="text-sm font-semibold text-ink">{name}</h2>
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600">{list.length}</span>
+                <span className="ml-auto text-xs text-slate-500">{sub}</span>
+              </div>
+              <div className="space-y-3">
+                {rows && list.length === 0 && <div className="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-[13px] text-slate-500">Nothing here</div>}
+                {list.map((r) => (
+                  <article key={r.id} className="rounded-xl border border-slate-200/70 bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.05),0_6px_16px_rgba(15,47,107,0.06)]">
+                    <div className="flex items-start gap-3">
+                      <Avatar name={r.name} size="h-9 w-9" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-semibold text-ink">{r.name || "No name"}</div>
+                        <div className="text-xs text-slate-500">{when(r.created_at)}</div>
+                      </div>
+                      {r.property && <Chip>{r.property}</Chip>}
+                    </div>
+                    <dl className="mt-2.5 space-y-1 break-words text-[13px] text-slate-600">
+                      {[["Location", r.location], ["Size", r.size], [type === "sell" ? "Price" : "Rent", r.price]].filter(([, v]) => v).map(([k, v]) => (<div key={k} className="flex gap-2"><dt className="w-16 shrink-0 text-slate-400">{k}</dt><dd className="min-w-0 font-medium">{v}</dd></div>))}
+                    </dl>
+                    {r.message && <p className="mt-2 line-clamp-4 break-words text-[13px] leading-relaxed text-slate-600" title={r.message}>{r.message}</p>}
+                    <div className="mt-1.5 text-[13px] font-medium tabular-nums text-slate-700">{r.phone}</div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <a className={`${btnPrimary} !px-3 !py-1.5`} href={`tel:${r.phone}`}><Ic n="phone" s={14} /> Call</a>
+                      <a className={`${btnGhost} !px-3 !py-1.5`} href={wa(r.phone)} target="_blank" rel="noreferrer"><Ic n="chat" s={14} /> WhatsApp</a>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+                      {ci > 0 && <button onClick={() => setStatus(r, COLUMNS[ci - 1][0])} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-ink"><Ic n="left" s={14} /> {COLUMNS[ci - 1][1]}</button>}
+                      {ci < COLUMNS.length - 1 && <button onClick={() => setStatus(r, COLUMNS[ci + 1][0])} className="inline-flex items-center gap-1 text-xs font-semibold text-blue hover:underline">Mark {COLUMNS[ci + 1][1].toLowerCase()} <Ic n="right" s={14} /></button>}
+                      <button className="ml-auto text-slate-400 hover:text-red-600" onClick={() => remove(r)} aria-label="Delete request" title="Delete"><Ic n="trash" s={15} /></button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Enquiries({ notify }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState("");
-  const [view, setView] = useState("all"); // all | buy | sell
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("enquiries").select("*").order("id", { ascending: false });
@@ -660,30 +735,18 @@ function Enquiries({ notify }) {
     load();
   };
 
-  const isSell = (r) => r.kind === "Sell my property";
-  const counts = { all: (rows || []).length, sell: (rows || []).filter(isSell).length };
-  counts.buy = counts.all - counts.sell;
-  const pills = [["all", "All enquiries"], ["buy", "Buying or renting"], ["sell", "Sell my property"]];
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {pills.map(([k, n]) => (
-          <button key={k} onClick={() => setView(k)} aria-pressed={view === k}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${view === k ? (k === "sell" ? "bg-green text-white shadow-md" : "bg-blue text-white shadow-md") : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-[#eef3fb]"}`}>
-            {n}<span className={`rounded-full px-2 py-0.5 text-[11px] ${view === k ? "bg-white/25" : "bg-slate-100 text-slate-600"}`}>{counts[k]}</span>
-          </button>
-        ))}
-      </div>
       <div className="flex items-center justify-between">
-        <p className="text-[13px] text-slate-500">{rows ? (view === "sell" ? "People who want to sell their property to you or through you. " : view === "buy" ? "People looking to buy or rent. " : "") + `${(rows || []).filter((r) => view === "all" || (view === "sell") === isSell(r)).length} shown. Move each one along as you deal with it.` : "Loading…"}</p>
+        <p className="text-[13px] text-slate-500">{rows ? `${rows.filter((r) => r.status === "new").length} waiting for a call` : "Loading…"}</p>
         <button className={`${btnGhost} !py-1.5`} onClick={load}>Refresh</button>
       </div>
       {err && <div className="mt-4"><Notice>{err}</Notice></div>}
 
       <div className="mt-4 grid gap-5 lg:grid-cols-3">
         {COLUMNS.map(([key, name, dot, sub, tint, edge], ci) => {
-          const list = (rows || []).filter((r) => r.status === key && (view === "all" || (view === "sell") === isSell(r)));
+          const list = (rows || []).filter((r) => r.status === key);
           return (
             <section key={key} className={`rounded-2xl border-t-[3px] p-3 ${tint} ${edge}`}>
               <div className="flex items-center gap-2 px-1.5 pb-3 pt-1">
@@ -695,14 +758,14 @@ function Enquiries({ notify }) {
               <div className="space-y-3">
                 {rows && list.length === 0 && <div className="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-[13px] text-slate-500">Nothing here</div>}
                 {list.map((r) => (
-                  <article key={r.id} className={`rounded-xl border bg-white p-3.5 ${isSell(r) ? "border-green/50 ring-1 ring-green/30" : "border-slate-200/70"} shadow-[0_1px_2px_rgba(16,24,40,0.05),0_6px_16px_rgba(15,47,107,0.06)]`}>
+                  <article key={r.id} className={`rounded-xl border bg-white p-3.5 border-slate-200/70 shadow-[0_1px_2px_rgba(16,24,40,0.05),0_6px_16px_rgba(15,47,107,0.06)]`}>
                     <div className="flex items-start gap-3">
                       <Avatar name={r.name} size="h-9 w-9" />
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-semibold text-ink">{r.name || "No name"}</div>
                         <div className="text-xs text-slate-500">{when(r.created_at)}</div>
                       </div>
-                      {r.kind && (isSell(r) ? <span className="rounded-full bg-green px-2.5 py-0.5 text-[11px] font-bold text-white">{r.kind}</span> : <Chip>{r.kind}</Chip>)}
+                      {r.kind && <Chip>{r.kind}</Chip>}
                     </div>
                     {r.message && <p className="mt-2.5 line-clamp-3 text-[13px] leading-relaxed text-slate-600">{r.message}</p>}
                     <div className="mt-1 text-[13px] font-medium tabular-nums text-slate-700">{r.phone}</div>
@@ -759,81 +822,81 @@ function MediaInput({ kind, value, onChange }) {
 
 // ---------- the video tile on the home page (its own page) ----------
 
+// only YouTube links are accepted here: YouTube can start by itself on the website, Instagram cannot
+const youtubeId = (u) => (u || "").trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|live\/|watch\?(?:[^#\s]*&)?v=))([\w-]{11})(?![\w-])/i)?.[1] || "";
+
 function HomeVideo({ notify }) {
-  const [vals, setVals] = useState(null);
+  const [link, setLink] = useState(null); // null = still loading
+  const [file, setFile] = useState(""); // an uploaded video, used instead of the link
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
-  const KEYS = ["talk_reel", "talk_video", "talk_cover", "talk_caption"];
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await supabase.from("site_settings").select("key,value").in("key", ["talk_reel", "talk_video", "talk_cover", "talk_caption"]);
-      if (error) { setErr(error.message); setVals({}); return; }
-      setVals(Object.fromEntries((data || []).filter((x) => KEYS.includes(x.key)).map((x) => [x.key, x.value])));
+      const { data, error } = await supabase.from("site_settings").select("key,value").in("key", ["talk_youtube", "talk_video"]);
+      if (error) setErr(error.message);
+      setFile((data || []).find((x) => x.key === "talk_video")?.value || "");
+      setLink((data || []).find((x) => x.key === "talk_youtube")?.value || "");
     })();
   }, []);
 
-  const put = async (k, v) => {
-    const { error } = await supabase.from("site_settings").upsert({ key: k, value: v }, { onConflict: "key" });
-    if (error) { setErr(error.message); return false; }
-    setErr(""); return true;
-  };
-  // uploads and Remove are saved the moment they finish
-  const media = (k) => async (v) => { setVals((p) => ({ ...p, [k]: v })); if (await put(k, v)) notify(v ? "Saved. It is now on the website." : "Removed from the website."); };
-  const saveText = async (e) => {
+  const save = async (e) => {
     e.preventDefault();
+    const value = link.trim();
+    if (value && !youtubeId(value)) {
+      setErr(/instagram\.com/i.test(value) ? "Instagram links are not allowed here. Please paste a YouTube or Shorts link." : "That is not a YouTube video link. Please paste a YouTube or Shorts link.");
+      return;
+    }
     setSaving(true);
-    const a = await put("talk_reel", (vals.talk_reel || "").trim());
-    const b = await put("talk_caption", (vals.talk_caption || "").trim());
+    const { error } = await supabase.from("site_settings").upsert({ key: "talk_youtube", value }, { onConflict: "key" });
     setSaving(false);
-    if (a && b) notify("Saved. The website shows it within a minute.");
+    if (error) { setErr(error.message); return; }
+    setErr("");
+    notify("Saved. The website shows it within a minute.");
   };
 
-  if (!vals) return <p className="text-slate-500">Loading…</p>;
-  return (
-    <div className="max-w-5xl space-y-8">
-    <div>
-      <h2 className="mb-3 text-[15px] font-bold text-navy">Video tile on the right: “Watch: who we are”</h2>
-    <div className="grid gap-5 lg:grid-cols-2">
-      <section className={`${panel} self-start`}>
-        <div className="border-b border-slate-100 px-6 py-4">
-          <h3 className="text-[15px] font-semibold text-ink">Recorded video</h3>
-          <p className="mt-0.5 text-[13px] text-slate-500">Plays by itself on the home page (muted, looping). Visitors tap it to hear the sound.</p>
-        </div>
-        <div className="space-y-5 px-6 py-5">
-          <div>
-            <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Video file</label>
-            <MediaInput kind="video" value={vals.talk_video ?? ""} onChange={media("talk_video")} />
-            <p className="mt-1.5 text-xs text-slate-500">MP4 under 50 MB works best. Saved as soon as the upload finishes.</p>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Cover photo (optional)</label>
-            <MediaInput kind="image" value={vals.talk_cover ?? ""} onChange={media("talk_cover")} />
-            <p className="mt-1.5 text-xs text-slate-500">Shown until the video starts.</p>
-          </div>
-        </div>
-      </section>
+  // an upload or a removal is saved the moment it finishes
+  const saveFile = async (value) => {
+    setFile(value);
+    const { error } = await supabase.from("site_settings").upsert({ key: "talk_video", value }, { onConflict: "key" });
+    if (error) { setErr(error.message); return; }
+    setErr("");
+    notify(value ? "Saved. Your video is now on the website." : "Video removed. The YouTube link is shown again.");
+  };
 
-      <form onSubmit={saveText} className={`${panel} self-start`}>
+  if (link === null) return <p className="text-slate-500">Loading…</p>;
+  const id = youtubeId(link);
+  return (
+    <div className="max-w-5xl">
+      <h2 className="mb-1 text-[15px] font-bold text-navy">“Watch: who we are” video</h2>
+      <p className="mb-3 text-[13px] text-slate-500">Use a YouTube link or upload a video file. {file ? "Now showing: your uploaded file." : "Now showing: the YouTube video."}</p>
+      <div className="grid gap-5 lg:grid-cols-2">
+      <form onSubmit={save} noValidate className={`${panel} self-start`}>
         <div className="border-b border-slate-100 px-6 py-4">
-          <h3 className="text-[15px] font-semibold text-ink">Instagram reel and caption</h3>
-          <p className="mt-0.5 text-[13px] text-slate-500">Use a reel link instead of a file. If a video file is uploaded, the file is used.</p>
+          <h3 className="text-[15px] font-semibold text-ink">YouTube video</h3>
+          <p className="mt-0.5 text-[13px] text-slate-500">Paste a YouTube or Shorts link. Instagram links are not accepted.</p>
         </div>
         <div className="space-y-4 px-6 py-5">
           <div>
-            <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Instagram reel link</label>
-            <input className={input} value={vals.talk_reel ?? ""} onChange={(e) => setVals({ ...vals, talk_reel: e.target.value })} placeholder="https://www.instagram.com/reel/AbC123/" />
+            <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">YouTube link</label>
+            <input type="url" className={input} value={link} onChange={(e) => { setLink(e.target.value); setErr(""); }} placeholder="https://www.youtube.com/shorts/AbC123xyz00" />
           </div>
-          <div>
-            <label className="mb-1.5 block text-[13px] font-semibold text-slate-700">Caption on the tile</label>
-            <input className={input} value={vals.talk_caption ?? ""} onChange={(e) => setVals({ ...vals, talk_caption: e.target.value })} placeholder="Watch: who we are" />
-          </div>
+          {id && <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="Preview of the chosen video" className="w-48 rounded-xl" />}
           {err && <Notice>{err}</Notice>}
-          <button className={btnPrimary} disabled={saving}>{saving ? "Saving…" : "Save link and caption"}</button>
+          <button className={btnPrimary} disabled={saving}>{saving ? "Saving…" : "Save link"}</button>
         </div>
       </form>
-    </div>
-    </div>
+      <section className={`${panel} self-start`}>
+        <div className="border-b border-slate-100 px-6 py-4">
+          <h3 className="text-[15px] font-semibold text-ink">Or upload a video file</h3>
+          <p className="mt-0.5 text-[13px] text-slate-500">An uploaded file is shown instead of the YouTube link. Remove it to go back to YouTube.</p>
+        </div>
+        <div className="px-6 py-5">
+          <MediaInput kind="video" value={file} onChange={saveFile} />
+          <p className="mt-1.5 text-xs text-slate-500">MP4 under 50 MB works best. Saved as soon as the upload finishes.</p>
+        </div>
+      </section>
+      </div>
     </div>
   );
 }
@@ -937,8 +1000,10 @@ function Overview({ go }) {
   const [props, setProps] = useState([]);
   const [days, setDays] = useState([]);
   const [latest, setLatest] = useState([]);
+  const [asks, setAsks] = useState([]); // sell and rent requests
 
   useEffect(() => {
+    supabase.from("requests").select("id,type,status").then(({ data }) => setAsks(data || []));
     (async () => {
       const [p, e, r] = await Promise.all([
         supabase.from("properties").select("id,title,price,area,detail,image_url,sold,published,status").order("id", { ascending: false }),
@@ -993,6 +1058,20 @@ function Overview({ go }) {
             <div className="mt-4 flex items-center justify-between gap-3"><span className="text-[13px] text-slate-500">{note}</span><button className={pillLime} onClick={() => go(tab)}>{cta}</button></div>
           </div>
         ))}
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        {[["sell", "Sell requests", "want to sell their property"], ["rent", "Rent requests", "want to rent out their property"]].map(([k, name, what]) => {
+          const all = asks.filter((x) => x.type === k);
+          const waiting = all.filter((x) => x.status === "new").length;
+          return (
+            <button key={k} onClick={() => go(k)} className={`${card} flex items-center gap-4 p-5 text-left transition-colors hover:bg-[#f4f7fd]`}>
+              <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-[22px] font-extrabold text-white ${k === "sell" ? "bg-green" : "bg-blue"}`}>{waiting}</span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-bold text-navy">{name}</span><span className="block text-[13px] text-slate-500">{waiting} new · {all.length} in total {what}</span></span>
+              <span className="shrink-0 text-[13px] font-semibold text-slate-500">Open →</span>
+            </button>
+          );
+        })}
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_330px]">
@@ -1080,11 +1159,13 @@ function Overview({ go }) {
 
 const TABS = [
   ["overview", "Dashboard", "home", "Dashboard", "How your website is doing today."],
-  ["properties", "Properties", "building", "Properties", "Plots, land and houses shown on the website."],
   ["layouts", "Currently selling", "pin", "Currently selling", "Layouts shown under the top banner of your website."],
-  ["homevideo", "Home gallery", "play", "Home gallery", "The \"Watch: who we are\" video shown on the home page."],
-  ["enquiries", "Enquiries", "mail", "Enquiries", "People who sent the website form."],
+  ["properties", "Properties", "building", "Properties", "Shown under Featured Properties on your website."],
+  ["sell", "Sell requests", "building", "Sell requests", "Owners who want to sell their property."],
+  ["rent", "Rent requests", "home", "Rent requests", "Owners who want to rent out their property."],
+  ["homevideo", "Home video", "play", "Home video", "The video beside the Sell or Rent form on the home page."],
   ["reviews", "Reviews", "star", "Reviews", "What customers say about you."],
+  ["enquiries", "Enquiries", "mail", "Enquiries", "People who sent the Get Property Details form."],
   ["settings", "Settings", "gear", "Settings", "Numbers, phone number and address."],
 ];
 
@@ -1112,6 +1193,7 @@ function Panel({ session }) {
   const [intent, setIntent] = useState(0); // changes when a shortcut wants a form opened
   const [locations, setLocations] = useState([]);
   const [fresh, setFresh] = useState(0);
+  const [asks, setAsks] = useState({}); // new sell / rent requests
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -1120,6 +1202,10 @@ function Panel({ session }) {
   }, [tab]);
   useEffect(() => {
     supabase.from("enquiries").select("id,status").then(({ data }) => setFresh((data || []).filter((x) => x.status === "new").length));
+    supabase.from("requests").select("type,status").then(({ data }) => {
+      const open = (data || []).filter((x) => x.status === "new");
+      setAsks({ sell: open.filter((x) => x.type === "sell").length, rent: open.filter((x) => x.type === "rent").length });
+    });
   }, [tab]);
 
   const notify = (m) => { setToast(m); setTimeout(() => setToast(""), 3000); };
@@ -1137,7 +1223,7 @@ function Panel({ session }) {
           {TABS.map(([k, name, icon]) => (
             <button key={k} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14.5px] font-semibold transition-colors ${tab === k ? "bg-blue text-white shadow-md" : "text-slate-600 hover:bg-[#eef3fb]"}`}>
               <Ic n={icon} s={18} />{name}
-              {k === "enquiries" && fresh > 0 && <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1.5 text-[11px] font-bold text-white">{fresh}</span>}
+              {(k === "enquiries" ? fresh : asks[k]) > 0 && <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1.5 text-[11px] font-bold text-white">{k === "enquiries" ? fresh : asks[k]}</span>}
             </button>
           ))}
         </nav>
@@ -1170,16 +1256,17 @@ function Panel({ session }) {
           {tab === "reviews" && <Resource key={`r${intent}`} cfg={RESOURCES.reviews} locations={locations} notify={notify} autoOpen={intent} />}
           {tab === "homevideo" && <HomeVideo notify={notify} />}
           {tab === "enquiries" && <Enquiries notify={notify} />}
+          {(tab === "sell" || tab === "rent") && <Requests key={tab} type={tab} notify={notify} />}
           {tab === "settings" && <Settings notify={notify} />}
         </main>
       </div>
 
       {/* phone: floating tab bar at the bottom */}
-      <nav className="fixed inset-x-2.5 bottom-2.5 z-40 grid grid-cols-7 rounded-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_8px_30px_rgba(0,0,0,0.15)] md:hidden">
+      <nav className="fixed inset-x-2.5 bottom-2.5 z-40 flex overflow-x-auto rounded-3xl bg-white [scrollbar-width:none] pb-[env(safe-area-inset-bottom)] shadow-[0_8px_30px_rgba(0,0,0,0.15)] md:hidden">
         {TABS.map(([k, name, icon]) => (
-          <button key={k} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold ${tab === k ? "text-blue" : "text-slate-400"}`}>
-            <span className={`flex h-7 w-11 items-center justify-center rounded-full ${tab === k ? "bg-blue/10 text-blue" : ""}`}><Ic n={icon} s={19} /></span>{name === "Dashboard" ? "Home" : name === "Properties" ? "Plots" : name === "Currently selling" ? "Selling" : name}
-            {k === "enquiries" && fresh > 0 && <span className="absolute right-[18%] top-1 rounded-full bg-blue px-1.5 text-[10px] font-bold leading-4 text-white">{fresh}</span>}
+          <button key={k} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined} className={`relative flex min-w-[4.5rem] flex-1 shrink-0 flex-col items-center gap-0.5 whitespace-nowrap py-2.5 text-[10.5px] font-semibold ${tab === k ? "text-blue" : "text-slate-400"}`}>
+            <span className={`flex h-7 w-11 items-center justify-center rounded-full ${tab === k ? "bg-blue/10 text-blue" : ""}`}><Ic n={icon} s={19} /></span>{name === "Dashboard" ? "Home" : name === "Properties" ? "Plots" : name === "Currently selling" ? "Selling" : name.replace(" requests", "")}
+            {(k === "enquiries" ? fresh : asks[k]) > 0 && <span className="absolute right-[18%] top-1 rounded-full bg-blue px-1.5 text-[10px] font-bold leading-4 text-white">{k === "enquiries" ? fresh : asks[k]}</span>}
           </button>
         ))}
       </nav>

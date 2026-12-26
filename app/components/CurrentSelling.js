@@ -32,24 +32,26 @@ export default function CurrentSelling() {
             <button type="button" onClick={() => slide(1)} aria-label="Next layout" className="absolute -right-2 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-blue shadow-[0_8px_24px_rgba(15,47,107,0.25)] transition hover:bg-blue hover:text-white sm:flex lg:-right-5"><Icon name="right" size={18} /></button>
           </>
         )}
-        <div ref={rail} className={many ? "no-scrollbar -mx-5 flex items-start snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-6 pt-1 sm:-mx-8 sm:px-8" : "space-y-7"}>
+        <div ref={rail} className={many ? "no-scrollbar -mx-5 flex items-stretch snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-6 pt-1 sm:-mx-8 sm:px-8" : "space-y-7"}>
         {layouts.map((l) => (
           <motion.article key={l.id} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}
-            className={`grid overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(15,47,107,0.14)] ring-1 ring-green/30 md:grid-cols-[1.25fr_1fr] ${many ? "w-[88%] shrink-0 snap-center md:w-[92%] lg:w-[calc(100%-3rem)]" : ""}`}>
-            <button type="button" onClick={() => l.image && setZoom(l)} className="group relative block aspect-[4/3] w-full self-start overflow-hidden md:self-center bg-[#eef3fb]" aria-label={`View ${l.title} plan full size`}>
+            className={`grid overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(15,47,107,0.14)] ring-1 ring-green/30 grid-rows-[auto_1fr] md:h-[500px] md:grid-cols-[1.25fr_1fr] md:grid-rows-[minmax(0,1fr)] ${many ? "w-[88%] shrink-0 snap-center md:w-[92%] lg:w-[calc(100%-3rem)]" : ""}`}>
+            <button type="button" onClick={() => l.image && setZoom(l)} className="group relative block aspect-[4/3] w-full self-start overflow-hidden bg-[#eef3fb] md:aspect-auto md:h-full" aria-label={`View ${l.title} plan full size`}>
               {l.image ? <img src={l.image} alt={`${l.title} layout plan`} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <span className="absolute inset-0 flex items-center justify-center text-ink/30">Plan coming soon</span>}
               <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-blue shadow">Tap to enlarge</span>
             </button>
-            <div className="flex flex-col justify-center p-6 sm:p-9">
+            <div className="flex min-h-0 flex-col p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-green/12 px-3 py-1 text-[11px] font-bold text-green"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green" />{l.sold ? "Sold out" : "Selling now"}</span>
                 {l.approval && <span className="rounded-full bg-blue/10 px-3 py-1 text-[11px] font-bold text-blue">{l.approval}</span>}
               </div>
-              <h3 className="mt-4 text-3xl font-extrabold leading-tight text-heading sm:text-4xl">{l.title}</h3>
+              <h3 className="mt-4 text-2xl font-extrabold leading-tight text-heading sm:text-3xl">{l.title}</h3>
               {l.area && <p className="mt-2 flex items-center gap-1.5 text-[14px] font-medium text-ink/60"><Icon name="pin" size={14} />{l.area}</p>}
-              {l.detail && <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/75">{l.detail}</p>}
-              {l.price && <div className="mt-5"><div className="text-[11px] font-bold uppercase tracking-wider text-ink/45">Price</div><div className="text-2xl font-extrabold text-blue">{l.price}</div></div>}
-              <div className="mt-6">
+              <div tabIndex={0} aria-label={`Details of ${l.title}`} className="mt-4 h-44 overflow-y-auto pr-2 [scrollbar-width:thin] md:h-auto md:min-h-0 md:flex-1">
+                {l.detail && <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink/75">{l.detail}</p>}
+              </div>
+              {l.price && <div className="mt-4"><div className="text-[11px] font-bold uppercase tracking-wider text-ink/45">Price</div><div className="text-2xl font-extrabold text-blue">{l.price}</div></div>}
+              <div className="mt-4">
                 {!l.sold && <button type="button" onClick={() => enquire(l)} className="btn btn-green">Enquire about this layout <Icon name="arrow" size={15} /></button>}
               </div>
             </div>

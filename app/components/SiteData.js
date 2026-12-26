@@ -73,10 +73,8 @@ export function SiteDataProvider({ children }) {
           families: num(st.customers, CONTACT.families),
           listed: num(st.listed, CONTACT.listed),
           // the video tile in the hero's photo row (all optional)
-          talkReel: (st.talk_reel || "").match(/(?:reel|p)\/([^/?#]+)/)?.[1] || "",
           talkVideo: st.talk_video || "",
-          talkCover: st.talk_cover || "",
-          talkCaption: st.talk_caption || "",
+          talkYoutube: (st.talk_youtube || "").match(/(?:shorts\/|youtu\.be\/|[?&]v=|embed\/)([\w-]{11})/)?.[1] || "",
         };
         setData({
           ready: true,

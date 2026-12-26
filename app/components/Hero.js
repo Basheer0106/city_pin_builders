@@ -1,91 +1,88 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import Media from "./Media";
+import OwnerRequest from "./OwnerRequest";
+import SectionHead from "./SectionHead";
 import Icon from "./Icons";
 import TrustBar from "./TrustBar";
 import { useSite } from "./SiteData";
 
 // Instagram reel (Nov 13) where the owner speaks to camera. Shown through Instagram's official embed.
-const TALK_REEL = "DftB4p8B87V";
-
-// Pop-up that plays an Instagram reel through Instagram's official embed.
-function EmbedModal({ reel, title, onClose }) {
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div onClick={onClose} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0a2556]/80 p-4 backdrop-blur-sm">
-      <div onClick={(e) => e.stopPropagation()} className="relative w-[min(92vw,420px)] overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-lg text-white">×</button>
-        <iframe src={`https://www.instagram.com/p/${reel}/embed`} title={title} allow="autoplay; encrypted-media; fullscreen" allowFullScreen className="block h-[min(86vh,720px)] w-full border-0" />
-      </div>
-    </div>,
-    document.body
-  );
-}
+const TALK_SHORT = "8t36t63ph3g"; // shown until the owner sets a video in the admin panel
 
 const fade = (d = 0) => ({ initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: d, ease: [0.2, 0.8, 0.2, 1] } });
 
-// The team speaking to camera: poster + play button, click to watch with sound.
+// The "who we are" video. It starts by itself (muted, as browsers require) when the visitor scrolls to it and stops when they scroll away.
+// Plays the video file uploaded in the admin panel; if there is none, the YouTube link set there.
 function TalkTile({ t, className = "" }) {
   const { contact: C } = useSite();
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [embed, setEmbed] = useState(false);
-  // the admin panel can set an uploaded video and/or an Instagram reel, a cover photo and a caption
-  const custom = !!(C.talkVideo || C.talkReel);
-  const videoSrc = C.talkVideo || "/media/hero/owner.mp4";
-  const reel = C.talkReel || TALK_REEL;
-  const cover = C.talkCover || (custom ? "" : "/media/listings/9.jpg");
-  const caption = C.talkCaption || t.playTalk;
-  const inlineReel = !!(C.talkReel && !C.talkVideo);
-  // Instagram's embed has its own header and footer; draw it larger than the tile so only the video stays inside
-  const boxRef = useRef(null);
-  const [box, setBox] = useState({ w: 300, h: 400 });
+  const id = C.talkYoutube || TALK_SHORT;
+  const box = useRef(null);
+  const vid = useRef(null);
+  const yt = useRef(null);
+  const [inView, setInView] = useState(false);
+  const [seen, setSeen] = useState(false); // the YouTube player is only loaded once the visitor gets here
+  // Sound is wanted by default, but browsers only allow it once the visitor has tapped, clicked or pressed a key somewhere on the page
+  // (scrolling does not count). Until then the video plays silently; the first tap turns the sound on by itself.
+  const [wanted, setWanted] = useState(true);
+  const [allowed, setAllowed] = useState(false);
+  const sound = wanted && allowed;
   useEffect(() => {
-    const el = boxRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth || 300, h: el.clientHeight || 400 }));
-    ro.observe(el);
-    return () => ro.disconnect();
+    // iPhones pause a video that is un-muted from outside the player, so there only the button turns sound on
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return;
+    if (navigator.userActivation?.hasBeenActive) { setAllowed(true); return; }
+    const events = ["pointerup", "keydown"];
+    const on = (e) => { if (e.target.closest?.("[data-sound]")) return; if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; setAllowed(true); };
+    events.forEach((n) => window.addEventListener(n, on));
+    return () => events.forEach((n) => window.removeEventListener(n, on));
   }, []);
-  const iw = Math.max(box.w * 1.44, (box.h - 0) / 1.2 + 2);
-  // an Instagram-only setup has no file to play, so it opens the reel pop-up straight away
-  const onPlay = () => (failed || (C.talkReel && !C.talkVideo) ? setEmbed(true) : setPlaying(true));
+  const [width, setWidth] = useState(300);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { setInView(e.intersectionRatio >= 0.5); if (e.intersectionRatio >= 0.5) setSeen(true); }, { threshold: [0, 0.5] });
+    io.observe(el);
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth || 300));
+    ro.observe(el);
+    return () => { io.disconnect(); ro.disconnect(); };
+  }, []);
+
+  const tell = (func) => yt.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "https://www.youtube.com");
+  const sync = () => {
+    const v = vid.current;
+    if (v) {
+      v.muted = !sound;
+      // if the browser refuses to play with sound, play silently rather than not at all
+      if (inView) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); else v.pause();
+    }
+    tell(inView ? "playVideo" : "pauseVideo");
+    tell(sound ? "unMute" : "mute");
+  };
+  useEffect(sync, [inView, sound, C.talkVideo, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <motion.div ref={boxRef} whileHover={{ y: -6 }} className={`relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue to-[#0f2f6b] shadow-[0_16px_44px_rgba(15,47,107,0.2)] ${className}`}>
-      {/* illustrated placeholder until public/media/hero/owner.mp4 exists */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-white">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/30"><Icon name="user" size={46} stroke={1.4} /></div>
-        <div className="flex h-10 items-end gap-1.5">
-          {[0.5, 0.9, 0.6, 1, 0.7, 0.95, 0.55].map((h, i) => (<span key={i} className="w-1.5 origin-bottom rounded-full bg-[#34c26b]" style={{ height: `${h * 100}%`, animation: `rise ${0.5 + i * 0.09}s ease-in-out ${i * 0.06}s infinite alternate` }} />))}
-        </div>
-      </div>
-      {/* poster: the reel's own cover from Instagram, or hero/owner.jpg if you add one */}
-      {cover && <img src={cover} alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="absolute inset-0 h-full w-full object-cover object-top" />}
-      {/* an uploaded video plays by itself, muted and looping (browsers only allow sound after a tap) */}
-      {C.talkVideo && !playing && <video src={C.talkVideo} poster={C.talkCover || undefined} autoPlay muted loop playsInline preload="auto" className="absolute inset-0 h-full w-full object-cover" />}
-      {playing && !failed && (
-        <video src={videoSrc} controls autoPlay playsInline onError={() => { setFailed(true); setPlaying(false); setEmbed(true); }} className="absolute inset-0 z-10 h-full w-full bg-black object-cover" />
-      )}
-      {embed && <EmbedModal reel={reel} title={caption} onClose={() => setEmbed(false)} />}
-      {/* only an Instagram reel is set: show the reel itself in the tile (Instagram requires a tap to play) */}
-      {inlineReel && (
-        <iframe src={`https://www.instagram.com/p/${C.talkReel}/embed`} title={caption} allow="autoplay; encrypted-media; fullscreen" allowFullScreen scrolling="no"
-          style={{ left: -(iw - box.w) / 2, width: iw, top: -64, height: 64 + iw * 1.2 + 320 }} className="absolute z-10 border-0 bg-black" />
-      )}
-      {!playing && !inlineReel && (
+    <div ref={box} className={`relative overflow-hidden rounded-3xl bg-[#0a2556] ${className}`}>
+      {C.talkVideo ? (
+        <video ref={vid} src={C.talkVideo} muted loop playsInline preload="metadata" onLoadedData={sync} className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
         <>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a2556]/75 via-transparent to-transparent" />
-          <button onClick={onPlay} aria-label={caption}
-            className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-blue shadow-[0_10px_30px_rgba(0,0,0,0.3)] transition hover:scale-110">
-            <span className="absolute inset-0 rounded-full bg-white/50" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
-            <Icon name="play" size={24} fill />
-          </button>
-          <span className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-bold text-heading shadow-md"><span className="h-2 w-2 rounded-full bg-green" />{caption}</span>
+          <img src={`https://i.ytimg.com/vi/${id}/oar2.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          {seen && (
+            // drawn at a fixed phone size and scaled to the frame, so the YouTube player never renders small in a corner
+            <iframe ref={yt} key={id} title={t.playTalk} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen
+              src={`https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&loop=1&playlist=${id}`}
+              onLoad={() => { sync(); setTimeout(sync, 800); }}
+              className="absolute left-0 top-0 origin-top-left border-0" style={{ width: 360, height: 640, transform: `scale(${width / 360})` }} />
+          )}
         </>
       )}
-    </motion.div>
+      <button type="button" data-sound onClick={() => { setWanted(!sound); setAllowed(true); }} aria-pressed={sound}
+        className="absolute bottom-3 right-3 z-10 rounded-full bg-white/95 px-3.5 py-2 text-[12px] font-bold text-heading shadow-lg transition hover:scale-105">
+        {sound ? "🔊" : "🔇"} {sound ? t.talk.soundOn : t.talk.soundOff}
+      </button>
+    </div>
   );
 }
 
@@ -135,14 +132,19 @@ export default function Hero({ t, filters, setFilters }) {
 }
 
 export function HeroMedia({ t }) {
-  // only the "who we are" video is left here (the four photo / video tiles were removed)
+  // sell / rent your property on one side, the "who we are" video in a phone-shaped frame on the other
   return (
-    <section className="relative pb-6 pt-2">
-      <div className="mx-auto max-w-[1300px] px-5 sm:px-8">
-        <motion.div {...fade(0.2)} className="mx-auto w-full max-w-[460px]">
-          <TalkTile t={t} className="h-[34rem] max-h-[80vh]" />
-        </motion.div>
-      </div>
+    <section id="sell" className="mx-auto max-w-[1180px] scroll-mt-20 px-5 py-8 sm:px-8">
+      <SectionHead kicker={t.owner.kicker} title={t.owner.heading} sub={t.owner.headingSub} line />
+      <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}
+        className="mt-7 grid overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_rgba(15,47,107,0.14)] ring-1 ring-green/30 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <OwnerRequest t={t} />
+        <div className="flex items-center justify-center bg-gradient-to-br from-[#eaf1ff] to-[#eaf7ef] p-6">
+          <div className="w-full max-w-[320px] rounded-[2rem] bg-white p-2 shadow-[0_20px_50px_rgba(15,47,107,0.22)]">
+            <TalkTile t={t} className="aspect-[9/16] w-full" />
+          </div>
+        </div>
+      </motion.div>
     </section>
   );
 }
